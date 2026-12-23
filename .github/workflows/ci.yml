@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   HUSKY: '0'
@@ -38,3 +38,41 @@ jobs:
         env:
           FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
       - run: sh scripts/security.sh
+
+  # Se activa con la variable DEPLOY_ENABLED, cuando la infraestructura ya existe.
+  deploy:
+    needs: [quality, security]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: echo "$GITHUB_SHA" > dist/version.txt
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+      # Primero los archivos con huella y al final la página, para que nunca apunte a algo que aún no está.
+      - run: |
+          aws s3 cp dist/assets "s3://${{ vars.WEB_BUCKET }}/assets" --recursive --cache-control 'public,max-age=31536000,immutable'
+          aws s3 cp dist "s3://${{ vars.WEB_BUCKET }}" --recursive --exclude 'assets/*' --cache-control 'no-cache'
+          aws cloudfront create-invalidation --distribution-id "${{ vars.DISTRIBUTION_ID }}" --paths '/*' --query Invalidation.Status
+      - name: Comprobar que se sirve el commit desplegado
+        run: |
+          for i in $(seq 1 30); do
+            [ "$(curl -sS "${{ vars.SITE_URL }}/version.txt")" = "$GITHUB_SHA" ] && exit 0
+            sleep 10
+          done
+          exit 1
