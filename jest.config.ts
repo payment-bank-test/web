@@ -1,12 +1,15 @@
-/** @type {import('jest').Config} */
-module.exports = {
+import type { Config } from 'jest';
+
+const config: Config = {
   testEnvironment: 'jsdom',
   roots: ['<rootDir>/src'],
-  setupFilesAfterEnv: ['<rootDir>/jest.setup.cjs'],
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }],
   },
-  moduleNameMapper: { '\\.css$': '<rootDir>/jest.style.cjs' },
+  moduleNameMapper: { '\\.css$': '<rootDir>/jest.style.ts' },
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.spec.{ts,tsx}', '!src/main.tsx'],
   coverageThreshold: { global: { statements: 80, branches: 80, functions: 80, lines: 80 } },
 };
+
+export default config;

@@ -9,7 +9,7 @@
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["jest", "@testing-library/jest-dom", "vite/client"]
+    "types": ["jest", "@testing-library/jest-dom", "vite/client", "node"]
   },
-  "include": ["src"]
+  "include": ["src", "*.ts", "scripts"]
 }
