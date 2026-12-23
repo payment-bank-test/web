@@ -1,15 +1,28 @@
 # web
 
-SPA en React y Redux para el checkout, pensada primero para móvil.
+Interfaz de la tienda: React, Redux Toolkit y Vite, pensada primero para móvil. El contrato está en [`contracts`](https://github.com/payment-bank-test/contracts).
 
-En construcción. El avance se sigue en los [issues](https://github.com/payment-bank-test/web/issues) y sus pull requests.
+## Ejecutar
 
-## Repos de la plataforma
+Requisitos: Node 24.9+ y pnpm 11.
 
-| Repo | Contenido |
-|---|---|
-| [`store-platform`](https://github.com/payment-bank-test/store-platform) | Checkout con tarjeta para una tienda de café: documentación, decisiones y guía de evaluación |
-| [`contracts`](https://github.com/payment-bank-test/contracts) | Contrato OpenAPI, catálogo de errores y colección Postman |
-| [`api`](https://github.com/payment-bank-test/api) | API NestJS con arquitectura hexagonal sobre Lambda y DynamoDB |
-| [`web`](https://github.com/payment-bank-test/web) | SPA en React y Redux para el checkout, pensada primero para móvil |
-| [`infra`](https://github.com/payment-bank-test/infra) | Infraestructura como código (Terraform) en AWS |
+```sh
+pnpm install
+pnpm dev                    # http://localhost:5173
+```
+
+## Calidad
+
+| Comando         | Qué hace                                                |
+| --------------- | ------------------------------------------------------- |
+| `pnpm test`     | Jest con cobertura; falla por debajo del 80 %           |
+| `pnpm check`    | Formato, lint, tipos, pruebas y build (lo mismo que CI) |
+| `pnpm security` | gitleaks, osv-scanner y semgrep (necesita Docker)       |
+
+## Estructura
+
+```text
+src/
+  app/        arranque y store de Redux
+  features/   una carpeta por parte del flujo
+```
