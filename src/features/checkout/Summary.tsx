@@ -70,7 +70,7 @@ export const Summary = () => {
           {!state.paymentKey && !state.busy && (
             <button
               type="button"
-              className="mb-2 min-h-8 text-sm text-soft"
+              className="mb-2 min-h-8 text-sm text-soft transition hover:-translate-x-0.5 hover:text-ink"
               onClick={() => dispatch(stepChanged('delivery'))}
             >
               ← Editar datos

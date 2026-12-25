@@ -4,7 +4,7 @@ import type { ButtonHTMLAttributes } from 'react';
 export const Button = ({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => (
   <button
     type="button"
-    className={`h-13 w-full shrink-0 rounded-full bg-(--accent,var(--color-huila)) font-bold text-card shadow-lg shadow-ink/15 transition active:scale-[0.98] disabled:opacity-50 ${className}`}
+    className={`h-13 w-full shrink-0 rounded-full bg-(--accent,var(--color-huila)) font-bold text-card shadow-lg shadow-ink/15 transition duration-200 enabled:hover:-translate-y-0.5 enabled:hover:shadow-xl enabled:hover:shadow-ink/25 enabled:hover:brightness-110 enabled:active:translate-y-0 enabled:active:scale-[0.98] disabled:opacity-50 ${className}`}
     {...props}
   />
 );

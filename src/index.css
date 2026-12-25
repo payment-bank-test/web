@@ -1,8 +1,8 @@
 @import 'tailwindcss';
-@import '@fontsource/dm-serif-display/400.css';
-@import '@fontsource/public-sans/400.css';
-@import '@fontsource/public-sans/600.css';
-@import '@fontsource/public-sans/700.css';
+@import '@fontsource/dm-serif-display/latin-400.css';
+@import '@fontsource/public-sans/latin-400.css';
+@import '@fontsource/public-sans/latin-600.css';
+@import '@fontsource/public-sans/latin-700.css';
 
 /* Marca Ramal: fondo hueso, tinta y un acento por origen. */
 @theme static {
@@ -41,6 +41,57 @@ body {
     from {
       transform: translateY(40%);
       opacity: 0.6;
+    }
+  }
+}
+
+/* Tailwind 4 deja los botones con el cursor normal. */
+button:not(:disabled),
+select,
+label:has(input[type='checkbox']),
+input[type='checkbox'] {
+  cursor: pointer;
+}
+
+/* El panel: en móvil sube desde abajo y se va igual; en escritorio aparece en el centro. */
+@theme {
+  --animate-sheet-in: sheet-in 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-sheet-out: sheet-out 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-pop-in: pop-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-pop-out: pop-out 160ms ease-in forwards;
+  --animate-fade-in: fade-in 240ms ease-out;
+  --animate-fade-out: fade-out 240ms ease-in forwards;
+
+  @keyframes sheet-in {
+    from {
+      translate: 0 100%;
+    }
+  }
+  @keyframes sheet-out {
+    to {
+      translate: 0 100%;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      scale: 0.95;
+    }
+  }
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      scale: 0.95;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
     }
   }
 }

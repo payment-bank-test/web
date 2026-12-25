@@ -11,7 +11,25 @@ const defaults = {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        // La primera petición a la API no espera a que se descargue el código.
+        name: 'preconectar-api',
+        transformIndexHtml: () => [
+          {
+            tag: 'link',
+            attrs: {
+              rel: 'preconnect',
+              href: new URL(env.API_URL || defaults.API_URL).origin,
+              crossorigin: '',
+            },
+            injectTo: 'head',
+          },
+        ],
+      },
+    ],
     define: Object.fromEntries(
       Object.entries(defaults).map(([name, fallback]) => [
         `process.env.${name}`,

@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react';
 
 const box =
-  'h-11.5 w-full rounded-2xl border border-soft/60 bg-bone px-4 text-base outline-offset-2 aria-invalid:border-huila';
+  'h-11.5 w-full rounded-2xl border border-soft/60 bg-bone px-4 text-base outline-offset-2 transition-colors hover:border-ink aria-invalid:border-huila';
 
 type Props = { label: string; error?: string; ref?: Ref<HTMLInputElement>; adornment?: ReactNode };
 
