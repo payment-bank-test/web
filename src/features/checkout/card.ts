@@ -18,11 +18,17 @@ export const luhnOk = (number: string) =>
     10 ===
   0;
 
-/** `MM/AA`, sin vencer: la tarjeta sirve hasta el último día de su mes. */
+/** Mes y año desde `MM/AA`, `MMAA` o `MM/AAAA`. */
+export const expiryOf = (value: string) => {
+  const match = /^(0[1-9]|1[0-2])\s*\/?\s*(?:20)?(\d{2})$/.exec(value.trim());
+  return match ? { month: match[1]!, year: match[2]! } : undefined;
+};
+
+/** Sin vencer: la tarjeta sirve hasta el último día de su mes. */
 export const expiryOk = (value: string, now = new Date()) => {
-  const match = /^(0[1-9]|1[0-2])\s*\/\s*(\d{2})$/.exec(value.trim());
-  if (!match) return false;
-  return new Date(2000 + Number(match[2]), Number(match[1])) > now;
+  const expiry = expiryOf(value);
+  if (!expiry) return false;
+  return new Date(2000 + Number(expiry.year), Number(expiry.month)) > now;
 };
 
 export const groupDigits = (value: string) =>

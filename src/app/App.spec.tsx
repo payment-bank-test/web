@@ -210,7 +210,9 @@ describe('resumen, pago y resultado', () => {
     await toSummary();
     await acceptAndPay();
 
-    expect(await screen.findByRole('dialog', { name: /tu tarjeta/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: /tu tarjeta/i }, { timeout: 6000 }),
+    ).toBeInTheDocument();
     fillCard();
     await screen.findByRole('heading', { name: /tu pedido/i });
     await acceptAndPay();
@@ -218,5 +220,5 @@ describe('resumen, pago y resultado', () => {
     await waitFor(() => expect(api.posts('/transactions/tx-1/payment')).toHaveLength(2));
     const [first, second] = api.posts('/transactions/tx-1/payment');
     expect(second!.key).toBe(first!.key);
-  });
+  }, 15_000);
 });

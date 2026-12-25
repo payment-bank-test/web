@@ -5,7 +5,7 @@ import { useAppDispatch, useAppSelector } from '../../app/store';
 import { Button } from '../../shared/Button';
 import { Field, Select } from '../../shared/Field';
 import { z } from '../../shared/zod';
-import { brandOf, digits, expiryOk, groupDigits, luhnOk } from './card';
+import { brandOf, digits, expiryOf, expiryOk, groupDigits, luhnOk } from './card';
 import { cardEntered } from './checkoutSlice';
 import { tokenizeCard } from './gateway';
 
@@ -43,7 +43,7 @@ export const CardForm = () => {
   const send = handleSubmit(async (values) => {
     setFailed(false);
     const number = digits(values.number);
-    const [month = '', year = ''] = values.expiry.split('/').map((part) => part.trim());
+    const { month, year } = expiryOf(values.expiry)!;
     try {
       const token = await tokenizeCard({
         number,
@@ -52,16 +52,18 @@ export const CardForm = () => {
         exp_year: year,
         card_holder: values.holder,
       });
-      dispatch(
-        cardEntered({
-          token,
-          card: {
-            brand: brandOf(number)!,
-            last4: number.slice(-4),
-            installments: Number(values.installments),
-          },
-        }),
-      );
+      const entered = cardEntered({
+        token,
+        card: {
+          brand: brandOf(number)!,
+          last4: number.slice(-4),
+          installments: Number(values.installments),
+        },
+      });
+      // Cerrado mientras se validaba: no se reabre.
+      dispatch((send, getState) => {
+        if (getState().checkout.step === 'card') send(entered);
+      });
     } catch {
       setFailed(true);
     }

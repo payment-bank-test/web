@@ -14,11 +14,14 @@ import {
   type Buyer,
 } from './checkoutSlice';
 import { acceptance } from './gateway';
+import { exclusively } from './lock';
 import { loadState } from './persistence';
 
-/** Una sola pestaña paga a la vez. Sin la función del navegador, decide la API. */
-const exclusively = <T>(work: () => Promise<T>) =>
-  navigator.locks ? navigator.locks.request('checkout', work) : work();
+/** Sin unidades: se olvida la compra y se vuelve a pedir el catálogo. */
+const outOfStock = (): AppThunk => (dispatch) => {
+  dispatch(soldOut());
+  dispatch(api.util.invalidateTags(['Products']));
+};
 
 const bodyFor = (productId: string, buyer: Buyer): CreateBody => ({
   product_id: productId,
@@ -62,7 +65,7 @@ export const pay =
           const created = await dispatch(api.endpoints.createTransaction.initiate({ key, body }));
           if ('error' in created) {
             const code = problemCode(created.error);
-            if (code === 'OUT_OF_STOCK') return void dispatch(soldOut());
+            if (code === 'OUT_OF_STOCK') return void dispatch(outOfStock());
             if (code === 'IDEMPOTENCY_KEY_REUSED') dispatch(createForgotten());
             return void dispatch(noticed('offline'));
           }
@@ -103,7 +106,7 @@ export const pay =
         );
         if (!('error' in paid)) return;
         const code = problemCode(paid.error);
-        if (code === 'OUT_OF_STOCK') dispatch(soldOut());
+        if (code === 'OUT_OF_STOCK') dispatch(outOfStock());
         // Solo un rechazo de la petición asegura que no hubo cobro; el resto se consulta.
         else if (!paymentKey && (code === 'VALIDATION_FAILED' || code === 'INVALID_REQUEST')) {
           dispatch(paymentRefused());

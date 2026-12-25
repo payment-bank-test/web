@@ -5,7 +5,8 @@ import { Button } from '../../shared/Button';
 import { money } from '../../shared/format';
 import { Bag } from '../catalog/Bag';
 import { originOf } from '../catalog/origin';
-import { cardNeeded, closed, finished, retried } from './checkoutSlice';
+import { closed, finished, retried } from './checkoutSlice';
+import { confirmUnsent } from './confirmUnsent';
 
 const Screen = ({
   icon,
@@ -65,11 +66,12 @@ const Outcome = ({ purchase }: { purchase: Purchase }) => {
   const { productId, card } = useAppSelector((state) => state.checkout);
   const [openedAt] = useState(Date.now);
   const [slow, setSlow] = useState(false);
-  const { data, error, startedTimeStamp, refetch } = api.useTransactionQuery(purchase, {
+  const { currentData, error, fulfilledTimeStamp, refetch } = api.useTransactionQuery(purchase, {
     pollingInterval: slow ? 10_000 : 3_000,
     refetchOnMountOrArgChange: true,
   });
-  const fresh = data && (startedTimeStamp ?? 0) >= openedAt ? data : undefined;
+  // Una respuesta guardada de antes de abrir la pantalla no cuenta.
+  const fresh = (fulfilledTimeStamp ?? 0) >= openedAt ? currentData : undefined;
   const final = fresh && fresh.status !== 'PENDING';
   const unsent = fresh?.status === 'PENDING' && !fresh.payment_submitted;
   const approved = fresh?.status === 'APPROVED';
@@ -88,12 +90,15 @@ const Outcome = ({ purchase }: { purchase: Purchase }) => {
   }, []);
   useEffect(() => {
     if (gone) dispatch(closed());
-    else if (unsent) dispatch(cardNeeded());
     else if (final) {
       dispatch(finished({ approved: Boolean(approved) }));
       dispatch(api.util.invalidateTags(['Products']));
     }
-  }, [dispatch, gone, unsent, final, approved]);
+  }, [dispatch, gone, final, approved]);
+  useEffect(() => {
+    if (unsent) void dispatch(confirmUnsent(purchase));
+    // Basta una comprobación por pantalla y compra.
+  }, [dispatch, unsent, purchase.id, purchase.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!fresh || unsent) {
     return (
@@ -182,5 +187,5 @@ export const Result = () => {
       <Screen icon="…" tone="bg-tolima" title="Enviando tu pago" text="No cierres esta pantalla." />
     );
   }
-  return <Outcome purchase={{ id: purchase.id, token: purchase.token }} />;
+  return <Outcome key={purchase.id} purchase={{ id: purchase.id, token: purchase.token }} />;
 };
