@@ -58,7 +58,15 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      # Solo el despliegue exige la configuración: CI y quien evalúa compilan sin ella.
+      - name: Compilar con la configuración de producción
+        env:
+          API_URL: ${{ vars.API_URL }}
+          PAYMENT_API_URL: ${{ secrets.PAYMENT_API_URL }}
+          PAYMENT_PUBLIC_KEY: ${{ secrets.PAYMENT_PUBLIC_KEY }}
+        run: |
+          : "${API_URL:?falta API_URL}" "${PAYMENT_API_URL:?falta PAYMENT_API_URL}" "${PAYMENT_PUBLIC_KEY:?falta PAYMENT_PUBLIC_KEY}"
+          pnpm build
       - run: echo "$GITHUB_SHA" > dist/version.txt
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
