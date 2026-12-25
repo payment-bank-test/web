@@ -53,7 +53,7 @@ const slice = createSlice({
       state.card = payload.card;
       state.cardToken = payload.token;
       state.notice = undefined;
-      state.step = locked(state) ? 'summary' : 'delivery';
+      state.step = locked(state) || state.buyer ? 'summary' : 'delivery';
     },
     buyerEntered: (state, { payload }: PayloadAction<Buyer>) => {
       if (locked(state)) return;
@@ -97,11 +97,22 @@ const slice = createSlice({
     busyChanged: (state, { payload }: PayloadAction<boolean>) => {
       state.busy = payload;
     },
-    /** Estado final: sobran los datos personales y la clave deja de bloquear. */
-    finished: (state) => ({
+    /**
+     * Estado final: la clave deja de bloquear. Con pago aprobado sobran los datos personales;
+     * si no, quedan en memoria para reintentar (nunca en almacenamiento).
+     */
+    finished: (state, { payload }: PayloadAction<{ approved: boolean }>) => ({
       step: 'result' as const,
       productId: state.productId,
       purchase: state.purchase,
+      card: state.card,
+      buyer: payload.approved ? undefined : state.buyer,
+      busy: false,
+    }),
+    retried: (state) => ({
+      step: 'card' as const,
+      productId: state.productId,
+      buyer: state.buyer,
       busy: false,
     }),
     closed: () => initialCheckout,
@@ -128,6 +139,7 @@ export const {
   createForgotten,
   busyChanged,
   finished,
+  retried,
   closed,
   restored,
 } = slice.actions;
