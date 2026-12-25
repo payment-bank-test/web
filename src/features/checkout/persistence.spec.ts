@@ -65,3 +65,33 @@ describe('lo que sobrevive a una recarga', () => {
     expect(store.getState().checkout.productId).toBe('p-1');
   });
 });
+
+describe('datos personales guardados', () => {
+  const personal = /ana@example|3001234567|Calle 45|Ana Torres/;
+
+  it('lo caducado o ilegible se elimina del navegador', () => {
+    summary();
+    age(25);
+    loadState();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+
+    localStorage.setItem(STORAGE_KEY, 'no es json');
+    loadState();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('con un cobro enviado solo queda lo necesario para consultarlo', () => {
+    const store = summary();
+    store.dispatch(paymentStarted('k'));
+
+    expect(localStorage.getItem(STORAGE_KEY)).not.toMatch(personal);
+    expect(loadState()).toMatchObject({ paymentKey: 'k' });
+  });
+
+  it('ni un cobro pendiente se conserva más de una semana', () => {
+    summary().dispatch(paymentStarted('k'));
+    age(24 * 8);
+
+    expect(loadState()).toBeUndefined();
+  });
+});
