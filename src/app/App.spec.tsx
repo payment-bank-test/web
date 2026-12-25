@@ -23,8 +23,10 @@ const open = () => {
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-const startCheckout = async () =>
+const startCheckout = async () => {
   fireEvent.click(await screen.findByRole('button', { name: /pagar con tarjeta/i }));
+  await screen.findByRole('dialog');
+};
 
 const fillCard = () => {
   type(/número de tarjeta/i, '4242 4242 4242 4242');
@@ -57,7 +59,7 @@ describe('producto y formularios', () => {
     expect(screen.getByRole('heading', { name: 'Nariño' })).toBeInTheDocument();
 
     click(/pagar con tarjeta/i);
-    expect(screen.getByRole('dialog', { name: /tu tarjeta/i })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /tu tarjeta/i })).toBeInTheDocument();
     expect(store.getState().checkout.productId).toBe('p-2');
   });
 

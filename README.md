@@ -22,11 +22,12 @@ pnpm dev                    # http://localhost:5173
 
 ## Calidad
 
-| Comando         | Qué hace                                                |
-| --------------- | ------------------------------------------------------- |
-| `pnpm test`     | Jest con cobertura; falla por debajo del 80 %           |
-| `pnpm check`    | Formato, lint, tipos, pruebas y build (lo mismo que CI) |
-| `pnpm security` | gitleaks, osv-scanner y semgrep (necesita Docker)       |
+| Comando         | Qué hace                                                    |
+| --------------- | ----------------------------------------------------------- |
+| `pnpm test`     | Jest con cobertura; falla por debajo del 80 %               |
+| `pnpm check`    | Formato, lint, tipos, pruebas y build (lo mismo que CI)     |
+| `pnpm e2e`      | Recorrido en Chromium, Firefox y WebKit, móvil y escritorio |
+| `pnpm security` | gitleaks, osv-scanner y semgrep (necesita Docker)           |
 
 ## Estructura
 

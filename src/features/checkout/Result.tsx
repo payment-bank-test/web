@@ -161,7 +161,7 @@ const Outcome = ({ purchase }: { purchase: Purchase }) => {
           <Button onClick={() => dispatch(retried())}>Probar con otra tarjeta</Button>
           <button
             type="button"
-            className="min-h-10 text-sm text-soft"
+            className="min-h-10 text-sm text-soft underline-offset-4 transition hover:text-ink hover:underline"
             onClick={() => dispatch(closed())}
           >
             Volver a la tienda

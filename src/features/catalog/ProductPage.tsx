@@ -137,7 +137,7 @@ export const ProductPage = () => {
                   type="button"
                   aria-pressed={current}
                   onClick={() => dispatch(productChosen(item.id))}
-                  className={`flex w-full flex-col items-center rounded-3xl border-2 bg-card py-1 transition lg:flex-row lg:gap-4 lg:p-3 lg:text-left ${current ? 'border-(--accent) font-bold' : 'border-transparent'}`}
+                  className={`flex w-full flex-col items-center rounded-3xl border-2 bg-card py-1 transition lg:flex-row lg:gap-4 lg:p-3 lg:text-left hover:-translate-y-1 hover:shadow-lg hover:shadow-ink/10 ${current ? 'border-(--accent) font-bold' : 'border-transparent hover:border-line'}`}
                 >
                   <span className="flex h-13 shrink-0 items-center justify-center lg:size-22 lg:rounded-2xl lg:bg-surface">
                     <Bag origin={other.name} color={other.color} small />

@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["jest", "@testing-library/jest-dom", "vite/client", "node"]
   },
-  "include": ["src", "*.ts", "scripts"]
+  "include": ["src", "e2e", "*.ts", "scripts"]
 }

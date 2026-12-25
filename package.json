@@ -18,7 +18,8 @@
     "test": "jest --coverage",
     "check": "sh scripts/check-typescript.sh && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "security": "sh scripts/security.sh",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource/dm-serif-display": "^5.3.1",
