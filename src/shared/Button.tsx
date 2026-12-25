@@ -1,0 +1,10 @@
+import type { ButtonHTMLAttributes } from 'react';
+
+/** Botón principal; toma el acento del origen elegido. */
+export const Button = ({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => (
+  <button
+    type="button"
+    className={`h-13 w-full shrink-0 rounded-full bg-(--accent,var(--color-huila)) font-bold text-card shadow-lg shadow-ink/15 transition active:scale-[0.98] disabled:opacity-50 ${className}`}
+    {...props}
+  />
+);

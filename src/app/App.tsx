@@ -1,10 +1,9 @@
-import { useAppSelector } from './store';
+import { CheckoutDialog } from '../features/checkout/CheckoutDialog';
+import { ProductPage } from '../features/catalog/ProductPage';
 
-export function App() {
-  const step = useAppSelector((state) => state.checkout.step);
-  return (
-    <main data-step={step}>
-      <h1>Tienda de café</h1>
-    </main>
-  );
-}
+export const App = () => (
+  <>
+    <ProductPage />
+    <CheckoutDialog />
+  </>
+);

@@ -22,3 +22,24 @@ export const acceptance = async () => {
     personalDataLink: merchant.presigned_personal_data_auth.permalink,
   };
 };
+
+export type CardData = {
+  number: string;
+  cvc: string;
+  exp_month: string;
+  exp_year: string;
+  card_holder: string;
+};
+
+/** Cambia la tarjeta por un token. Los datos van del navegador a la pasarela, sin pasar por nosotros. */
+export const tokenizeCard = async (card: CardData) =>
+  (
+    await call<{ id: string }>('/tokens/cards', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${config.paymentPublicKey}`,
+      },
+      body: JSON.stringify(card),
+    })
+  ).id;

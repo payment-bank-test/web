@@ -12,6 +12,20 @@ export const fakeApi = (options: { total?: number } = {}) => {
     delivery_fee_in_cents: 800000,
     total_in_cents: options.total ?? 5300000,
   };
+  let units = 8;
+  const products = () =>
+    [
+      { id: 'p-1', name: 'Café del Huila 340 g', slug: 'huila', price: 4200000 },
+      { id: 'p-2', name: 'Café de Nariño 340 g', slug: 'narino', price: 3800000 },
+    ].map(({ id, name, slug, price }) => ({
+      id,
+      name,
+      description: 'Tueste medio, notas de caramelo y frutos rojos.',
+      image_url: `/images/${slug}.avif`,
+      price_in_cents: price,
+      available_units: units,
+      checkout: { ...amounts, product_in_cents: price },
+    }));
   const transaction = () => ({
     id: 'tx-1',
     number: 'TX-1',
@@ -41,6 +55,8 @@ export const fakeApi = (options: { total?: number } = {}) => {
     if (failure === 'network') throw new TypeError('Failed to fetch');
     if (failure) return json({ code: failure }, typeof failure === 'number' ? failure : 409);
 
+    if (path === '/products') return json({ data: products() });
+    if (path === '/tokens/cards') return json({ data: { id: 'tok_test_123' } }, 201);
     if (path.startsWith('/merchants/'))
       return json({
         data: {
@@ -68,6 +84,7 @@ export const fakeApi = (options: { total?: number } = {}) => {
     charges,
     fail: (path: string, ...times: (number | 'network' | string)[]) => (failures[path] = times),
     settle: (next: string) => (status = next),
+    stock: (next: number) => (units = next),
     posts: (path: string) => calls.filter((c) => c.method === 'POST' && c.path === path),
   };
 };

@@ -5,7 +5,7 @@
 @import '@fontsource/public-sans/700.css';
 
 /* Marca Ramal: fondo hueso, tinta y un acento por origen. */
-@theme {
+@theme static {
   --color-bone: #f4efe4;
   --color-surface: #ebe4d5;
   --color-card: #fbf8f2;
