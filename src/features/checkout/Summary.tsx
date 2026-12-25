@@ -27,7 +27,7 @@ const Terms = ({ href, children }: { href: string; children: string }) => (
 export const Summary = () => {
   const dispatch = useAppDispatch();
   const state = useAppSelector((root) => root.checkout);
-  const { data: products } = api.useProductsQuery();
+  const { data: products, isError, refetch } = api.useProductsQuery();
   const [links, setLinks] = useState<Links>();
   const [accepted, setAccepted] = useState({ terms: false, data: false });
   const [attempt, setAttempt] = useState(0);
@@ -45,6 +45,16 @@ export const Summary = () => {
 
   const product = products?.find((item) => item.id === state.productId);
   const amounts = state.purchase?.amounts ?? product?.checkout;
+  if (!products && isError) {
+    return (
+      <main className="flex h-dvh flex-col items-center justify-center gap-4 p-8 text-center">
+        <p role="alert">No pudimos cargar tu pedido. No se ha cobrado nada.</p>
+        <Button className="max-w-xs" onClick={refetch}>
+          Reintentar
+        </Button>
+      </main>
+    );
+  }
   if (!product || !amounts || !state.card) {
     return (
       <main className="h-dvh animate-pulse bg-surface" aria-busy="true" aria-label="Cargando" />
@@ -57,7 +67,7 @@ export const Summary = () => {
     <main className="mx-auto flex h-dvh max-w-[30rem] flex-col overflow-hidden bg-surface">
       <header className="flex shrink-0 justify-between gap-3 px-5 pt-4 pb-3">
         <div>
-          {!state.paymentKey && (
+          {!state.paymentKey && !state.busy && (
             <button
               type="button"
               className="mb-2 min-h-8 text-sm text-soft"

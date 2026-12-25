@@ -42,11 +42,17 @@ const slice = createSlice({
   initialState: initialCheckout,
   reducers: {
     productChosen: (state, { payload }: PayloadAction<string>) => {
-      if (!locked(state)) state.productId = payload;
+      if (locked(state) || state.busy) return;
+      // Los importes de una compra son de su producto.
+      if (state.productId !== payload) state.purchase = undefined;
+      state.productId = payload;
     },
     stepChanged: (state, { payload }: PayloadAction<Step>) => {
-      if (locked(state) && (payload === 'product' || payload === 'delivery')) return;
-      state.step = payload;
+      // Pedir la tarjeta es lo único que el propio envío puede cambiar.
+      if (state.busy && payload !== 'card') return;
+      if (locked(state) && payload === 'delivery') return;
+      // Con un cobro enviado, salir es ir a consultarlo.
+      state.step = locked(state) && payload === 'product' ? 'result' : payload;
       state.notice = undefined;
     },
     cardEntered: (state, { payload }: PayloadAction<{ card: Card; token: string }>) => {
@@ -56,7 +62,7 @@ const slice = createSlice({
       state.step = locked(state) || state.buyer ? 'summary' : 'delivery';
     },
     buyerEntered: (state, { payload }: PayloadAction<Buyer>) => {
-      if (locked(state)) return;
+      if (locked(state) || state.busy) return;
       // Los importes mostrados vienen de la compra: con otros datos ya no es esa compra.
       state.purchase = undefined;
       state.buyer = payload;
@@ -116,11 +122,16 @@ const slice = createSlice({
       busy: false,
     }),
     closed: () => initialCheckout,
-    restored: (state, { payload }: PayloadAction<Saved | undefined>) => ({
-      ...(payload ?? initialCheckout),
-      cardToken: state.cardToken,
-      busy: state.busy,
-    }),
+    restored: (state, { payload }: PayloadAction<Saved | undefined>) => {
+      // El token vale solo para la tarjeta que se muestra.
+      const same =
+        payload?.card?.last4 === state.card?.last4 && payload?.card?.brand === state.card?.brand;
+      return {
+        ...(payload ?? initialCheckout),
+        cardToken: same ? state.cardToken : undefined,
+        busy: state.busy,
+      };
+    },
   },
 });
 

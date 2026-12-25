@@ -14,7 +14,9 @@ import { api } from '../shared/api';
 const resume = (): CheckoutState => {
   const saved = loadState();
   if (!saved) return initialCheckout;
-  return { ...saved, step: saved.step === 'summary' ? 'card' : saved.step, busy: false };
+  // Con un cobro enviado, lo primero es consultarlo.
+  const step = saved.paymentKey ? 'result' : saved.step === 'summary' ? 'card' : saved.step;
+  return { ...saved, step, busy: false };
 };
 
 /** Guarda cada cambio propio del flujo; lo que llega de otra pestaña no se reescribe. */

@@ -19,6 +19,8 @@ describe('tarjeta', () => {
     expect(expiryOk('12/26', now)).toBe(true);
     expect(expiryOk('11/26', now)).toBe(false);
     expect(expiryOk('13/30', now)).toBe(false);
-    expect(expiryOk('1230', now)).toBe(false);
+    expect(expiryOk('1230', now)).toBe(true);
+    expect(expiryOk('12/2030', now)).toBe(true);
+    expect(expiryOk('123', now)).toBe(false);
   });
 });

@@ -2,7 +2,11 @@ import { config } from '../../shared/config';
 
 /** Llamadas directas a la pasarela. Fuera de Redux: aquí pasan datos que no se guardan. */
 const call = async <T>(path: string, init?: RequestInit) => {
-  const response = await fetch(`${config.paymentApiUrl}${path}`, init);
+  // Sin límite, una pasarela colgada dejaría el pago y el candado tomados.
+  const response = await fetch(`${config.paymentApiUrl}${path}`, {
+    ...init,
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!response.ok) throw new Error(`pasarela ${response.status}`);
   return ((await response.json()) as { data: T }).data;
 };
