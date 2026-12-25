@@ -1,17 +1,134 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { Amounts, CreateBody, Purchase } from '../../shared/api';
 
-/** Los cinco pasos del flujo de compra; el último regresa al producto. */
-export type Step = 'product' | 'details' | 'summary' | 'result';
+/** Los pasos del flujo de compra; del resultado se regresa al producto. */
+export type Step = 'product' | 'card' | 'delivery' | 'summary' | 'result';
+export type Buyer = {
+  fullName: string;
+  email: string;
+  phone: string;
+  addressLine: string;
+  city: string;
+  region: string;
+  notes?: string;
+};
+/** Lo único de la tarjeta que se conserva. */
+export type Card = { brand: 'VISA' | 'MASTERCARD'; last4: string; installments: number };
+export type Notice = 'sold-out' | 'price-changed' | 'offline' | 'card-again';
 
-const checkoutSlice = createSlice({
+export type Saved = {
+  step: Step;
+  productId?: string;
+  buyer?: Buyer;
+  card?: Card;
+  create?: { key: string; body: CreateBody };
+  purchase?: Purchase & { amounts: Amounts };
+  /** Con esta clave guardada puede existir un cobro: no se edita ni se empieza otra compra. */
+  paymentKey?: string;
+};
+export type CheckoutState = Saved & {
+  /** Solo en memoria. */
+  cardToken?: string;
+  notice?: Notice;
+  busy: boolean;
+};
+
+export const initialCheckout: CheckoutState = { step: 'product', busy: false };
+
+const locked = (state: CheckoutState) => Boolean(state.paymentKey);
+
+const slice = createSlice({
   name: 'checkout',
-  initialState: { step: 'product' as Step },
+  initialState: initialCheckout,
   reducers: {
-    stepChanged: (state, action: PayloadAction<Step>) => {
-      state.step = action.payload;
+    productChosen: (state, { payload }: PayloadAction<string>) => {
+      if (!locked(state)) state.productId = payload;
     },
+    stepChanged: (state, { payload }: PayloadAction<Step>) => {
+      if (locked(state) && (payload === 'product' || payload === 'delivery')) return;
+      state.step = payload;
+      state.notice = undefined;
+    },
+    cardEntered: (state, { payload }: PayloadAction<{ card: Card; token: string }>) => {
+      state.card = payload.card;
+      state.cardToken = payload.token;
+      state.notice = undefined;
+      state.step = locked(state) ? 'summary' : 'delivery';
+    },
+    buyerEntered: (state, { payload }: PayloadAction<Buyer>) => {
+      if (locked(state)) return;
+      // Los importes mostrados vienen de la compra: con otros datos ya no es esa compra.
+      state.purchase = undefined;
+      state.buyer = payload;
+      state.step = state.cardToken ? 'summary' : 'card';
+    },
+    createStarted: (state, { payload }: PayloadAction<{ key: string; body: CreateBody }>) => {
+      state.create = payload;
+      state.purchase = undefined;
+    },
+    purchaseCreated: (state, { payload }: PayloadAction<NonNullable<Saved['purchase']>>) => {
+      state.purchase = payload;
+    },
+    paymentStarted: (state, { payload }: PayloadAction<string>) => {
+      state.paymentKey = payload;
+      state.step = 'result';
+      state.notice = undefined;
+    },
+    /** La API dice que no hay cobro enviado: se pide la tarjeta y se conserva la clave. */
+    cardNeeded: (state) => {
+      state.cardToken = undefined;
+      state.step = 'card';
+      state.notice = 'card-again';
+    },
+    /** La API rechazó el envío antes de cobrar. */
+    paymentRefused: (state) => {
+      state.paymentKey = undefined;
+      state.cardToken = undefined;
+      state.step = 'card';
+      state.notice = 'card-again';
+    },
+    soldOut: (state) => ({ ...initialCheckout, busy: state.busy, notice: 'sold-out' as const }),
+    noticed: (state, { payload }: PayloadAction<Notice>) => {
+      state.notice = payload;
+    },
+    createForgotten: (state) => {
+      state.create = undefined;
+    },
+    busyChanged: (state, { payload }: PayloadAction<boolean>) => {
+      state.busy = payload;
+    },
+    /** Estado final: sobran los datos personales y la clave deja de bloquear. */
+    finished: (state) => ({
+      step: 'result' as const,
+      productId: state.productId,
+      purchase: state.purchase,
+      busy: false,
+    }),
+    closed: () => initialCheckout,
+    restored: (state, { payload }: PayloadAction<Saved | undefined>) => ({
+      ...(payload ?? initialCheckout),
+      cardToken: state.cardToken,
+      busy: state.busy,
+    }),
   },
 });
 
-export const { stepChanged } = checkoutSlice.actions;
-export const checkoutReducer = checkoutSlice.reducer;
+export const {
+  productChosen,
+  stepChanged,
+  cardEntered,
+  buyerEntered,
+  createStarted,
+  purchaseCreated,
+  paymentStarted,
+  cardNeeded,
+  paymentRefused,
+  soldOut,
+  noticed,
+  createForgotten,
+  busyChanged,
+  finished,
+  closed,
+  restored,
+} = slice.actions;
+export const checkoutReducer = slice.reducer;

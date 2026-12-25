@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+@import '@fontsource/dm-serif-display/400.css';
+@import '@fontsource/public-sans/400.css';
+@import '@fontsource/public-sans/600.css';
+@import '@fontsource/public-sans/700.css';
+
+/* Marca Ramal: fondo hueso, tinta y un acento por origen. */
+@theme {
+  --color-bone: #f4efe4;
+  --color-surface: #ebe4d5;
+  --color-card: #fbf8f2;
+  --color-ink: #221e19;
+  --color-soft: #6a6257;
+  --color-line: #ddd4c2;
+  --color-narino: #3f5a7d;
+  --color-huila: #94452f;
+  --color-sierra: #45624d;
+  --color-cauca: #6f4456;
+  --color-tolima: #82590f;
+  --font-sans: 'Public Sans', system-ui, sans-serif;
+  --font-display: 'DM Serif Display', Georgia, serif;
+}
+
+body {
+  @apply bg-bone text-ink font-sans antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

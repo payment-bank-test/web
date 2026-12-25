@@ -1,0 +1,83 @@
+/** API y pasarela falsas: registran lo que se les pide y cuentan los cobros. */
+export const fakeApi = (options: { total?: number } = {}) => {
+  const calls: { method: string; path: string; key: string | null; body?: unknown }[] = [];
+  const charges = new Set<string>();
+  const failures: Record<string, (number | 'network' | string)[]> = {};
+  let submitted = false;
+  let status = 'PENDING';
+
+  const amounts = {
+    product_in_cents: 4200000,
+    base_fee_in_cents: 300000,
+    delivery_fee_in_cents: 800000,
+    total_in_cents: options.total ?? 5300000,
+  };
+  const transaction = () => ({
+    id: 'tx-1',
+    number: 'TX-1',
+    status,
+    status_message: null,
+    product_id: 'p-1',
+    customer_id: 'c-1',
+    delivery_id: 'd-1',
+    amounts,
+    currency: 'COP',
+    payment_submitted: submitted,
+  });
+  const json = (data: unknown, code = 200) =>
+    new Response(JSON.stringify(data), {
+      status: code,
+      headers: { 'content-type': 'application/json' },
+    });
+
+  const fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/^\/v1/, '');
+    const body = request.method === 'POST' ? await request.json() : undefined;
+    calls.push({ method: request.method, path, key: request.headers.get('idempotency-key'), body });
+
+    const failure = failures[path]?.shift();
+    if (failure === 'network') throw new TypeError('Failed to fetch');
+    if (failure) return json({ code: failure }, typeof failure === 'number' ? failure : 409);
+
+    if (path.startsWith('/merchants/'))
+      return json({
+        data: {
+          presigned_acceptance: { acceptance_token: 'acc', permalink: 'https://docs.test/a' },
+          presigned_personal_data_auth: {
+            acceptance_token: 'data',
+            permalink: 'https://docs.test/b',
+          },
+        },
+      });
+    if (path === '/transactions')
+      return json({ data: { transaction: transaction(), access_token: 'key-1' } }, 201);
+    if (path === '/transactions/tx-1/payment') {
+      if (!submitted) charges.add(request.headers.get('idempotency-key')!);
+      submitted = true;
+      return json({ data: transaction() }, 202);
+    }
+    if (path === '/transactions/tx-1') return json({ data: transaction() });
+    return json({ code: 'NOT_FOUND' }, 404);
+  });
+
+  globalThis.fetch = fetch;
+  return {
+    calls,
+    charges,
+    fail: (path: string, ...times: (number | 'network' | string)[]) => (failures[path] = times),
+    settle: (next: string) => (status = next),
+    posts: (path: string) => calls.filter((c) => c.method === 'POST' && c.path === path),
+  };
+};
+
+export const buyer = {
+  fullName: 'Ana Torres',
+  email: 'ana@example.com',
+  phone: '3001234567',
+  addressLine: 'Calle 45 # 12-30',
+  city: 'Bogotá',
+  region: 'Cundinamarca',
+};
+export const card = { brand: 'VISA' as const, last4: '4242', installments: 1 };

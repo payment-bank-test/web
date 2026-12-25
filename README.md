@@ -16,6 +16,7 @@ Requisitos: Node 24.9+ y pnpm 11.
 
 ```sh
 pnpm install
+cp .env.example .env.local  # URL y llave pública de la pasarela
 pnpm dev                    # http://localhost:5173
 ```
 
