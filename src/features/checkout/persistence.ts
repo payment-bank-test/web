@@ -30,8 +30,8 @@ export const loadState = (): Saved | undefined => {
 /** Se escriben los campos uno a uno: nada nuevo se guarda sin decidirlo. */
 export const saveState = (state: CheckoutState) => {
   const { step, productId, buyer, card, create, purchase, paymentKey } = state;
-  // Con el cobro enviado ya no hacen falta: la API tiene los datos.
-  const personal = paymentKey ? {} : { buyer, create };
+  // Con el cobro enviado o ya resuelto no hacen falta en el navegador.
+  const personal = paymentKey || step === 'result' ? {} : { buyer, create };
   try {
     localStorage.setItem(
       STORAGE_KEY,

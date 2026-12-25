@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { STORAGE_KEY } from '../features/checkout/persistence';
 import { fakeApi } from '../test/fakeApi';
@@ -115,5 +115,108 @@ describe('producto y formularios', () => {
       localStorage.getItem(STORAGE_KEY),
     ]);
     expect(everything).not.toMatch(/4242424242424242|4242 4242|"987"/);
+  });
+});
+
+const toSummary = async () => {
+  const view = open();
+  await startCheckout();
+  fillCard();
+  await screen.findByRole('dialog', { name: /a dónde va/i });
+  fillDelivery();
+  await screen.findByRole('heading', { name: /tu pedido/i });
+  return view;
+};
+const acceptAndPay = async () => {
+  for (const box of await screen.findAllByRole('checkbox')) fireEvent.click(box);
+  await waitFor(() => expect(screen.getByRole('button', { name: /^pagar/i })).toBeEnabled());
+  click(/^pagar/i);
+};
+
+describe('resumen, pago y resultado', () => {
+  it('no deja pagar sin las dos aceptaciones', async () => {
+    fakeApi();
+    await toSummary();
+
+    const boxes = await screen.findAllByRole('checkbox');
+    fireEvent.click(boxes[0]!);
+
+    expect(screen.getByRole('button', { name: /^pagar/i })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /privacidad/i })).toHaveAttribute(
+      'href',
+      'https://docs.test/a',
+    );
+  });
+
+  it('aprobado: muestra el comprobante y vuelve al producto sin datos guardados', async () => {
+    const api = fakeApi();
+    api.settle('APPROVED');
+    const { store } = await toSummary();
+
+    await acceptAndPay();
+
+    expect(await screen.findByRole('heading', { name: /pago aprobado/i })).toBeInTheDocument();
+    expect(screen.getByText('TX-1')).toBeInTheDocument();
+    expect(await screen.findByText('Bogotá, Cundinamarca')).toBeInTheDocument();
+    expect(store.getState().checkout.buyer).toBeUndefined();
+    click(/volver a la tienda/i);
+    expect(await screen.findByRole('button', { name: /pagar con tarjeta/i })).toBeInTheDocument();
+  });
+
+  it('rechazado: permite otra tarjeta sin volver a escribir la entrega', async () => {
+    const api = fakeApi();
+    api.settle('DECLINED');
+    const { store } = await toSummary();
+    await acceptAndPay();
+
+    fireEvent.click(await screen.findByRole('button', { name: /probar con otra tarjeta/i }));
+    expect(localStorage.getItem(STORAGE_KEY)).toContain('"step":"card"');
+    fillCard();
+
+    await waitFor(() => expect(store.getState().checkout.step).toBe('summary'));
+    expect(api.charges.size).toBe(1);
+  });
+
+  it('pendiente: no ofrece salir, sigue consultando y termina solo', async () => {
+    const api = fakeApi();
+    await toSummary();
+    await acceptAndPay();
+
+    expect(await screen.findByRole('heading', { name: /confirmando/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /volver/i })).not.toBeInTheDocument();
+    api.settle('APPROVED');
+
+    expect(
+      await screen.findByRole('heading', { name: /pago aprobado/i }, { timeout: 6000 }),
+    ).toBeInTheDocument();
+  }, 10_000);
+
+  it('al recargar con el cobro enviado consulta y no vuelve a cobrar', async () => {
+    const api = fakeApi();
+    await toSummary();
+    await acceptAndPay();
+    await screen.findByRole('heading', { name: /confirmando/i });
+    cleanup();
+
+    open();
+
+    expect(await screen.findByRole('heading', { name: /confirmando/i })).toBeInTheDocument();
+    expect(api.posts('/transactions/tx-1/payment')).toHaveLength(1);
+  });
+
+  it('si la API dice que no se envió el cobro, pide la tarjeta y repite la misma clave', async () => {
+    const api = fakeApi();
+    api.fail('/transactions/tx-1/payment', 'network');
+    await toSummary();
+    await acceptAndPay();
+
+    expect(await screen.findByRole('dialog', { name: /tu tarjeta/i })).toBeInTheDocument();
+    fillCard();
+    await screen.findByRole('heading', { name: /tu pedido/i });
+    await acceptAndPay();
+
+    await waitFor(() => expect(api.posts('/transactions/tx-1/payment')).toHaveLength(2));
+    const [first, second] = api.posts('/transactions/tx-1/payment');
+    expect(second!.key).toBe(first!.key);
   });
 });

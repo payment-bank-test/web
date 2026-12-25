@@ -46,7 +46,7 @@ describe('lo que sobrevive a una recarga', () => {
 
   it('al terminar borra los datos personales', () => {
     const store = summary();
-    store.dispatch(finished());
+    store.dispatch(finished({ approved: false }));
 
     expect(localStorage.getItem(STORAGE_KEY)).not.toMatch(/ana@example|Calle 45/);
   });

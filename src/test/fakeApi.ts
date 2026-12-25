@@ -55,6 +55,8 @@ export const fakeApi = (options: { total?: number } = {}) => {
     if (failure === 'network') throw new TypeError('Failed to fetch');
     if (failure) return json({ code: failure }, typeof failure === 'number' ? failure : 409);
 
+    if (path === '/deliveries/d-1')
+      return json({ data: { status: 'ASSIGNED', city: 'Bogotá', region: 'Cundinamarca' } });
     if (path === '/products') return json({ data: products() });
     if (path === '/tokens/cards') return json({ data: { id: 'tok_test_123' } }, 201);
     if (path.startsWith('/merchants/'))
