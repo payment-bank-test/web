@@ -20,6 +20,11 @@ export const CheckoutDialog = () => {
         <Dialog.Overlay className="fixed inset-0 bg-ink/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <Dialog.Content
           aria-describedby={undefined}
+          onEscapeKeyDown={(event) => {
+            if ((event.target as Element).getAttribute('aria-expanded') === 'true') {
+              event.preventDefault();
+            }
+          }}
           className="fixed inset-0 flex flex-col bg-bone lg:inset-auto lg:top-1/2 lg:left-1/2 lg:h-[min(44rem,90dvh)] lg:w-[30rem] lg:-translate-1/2 lg:overflow-hidden lg:rounded-4xl max-lg:data-[state=closed]:animate-sheet-out max-lg:data-[state=open]:animate-sheet-in lg:data-[state=closed]:animate-pop-out lg:data-[state=open]:animate-pop-in"
         >
           <div className="flex h-16 shrink-0 items-center justify-between px-5">

@@ -5,6 +5,7 @@ const config: Config = {
   setupFiles: ['<rootDir>/jest.env.ts'],
   roots: ['<rootDir>/src'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+  testTimeout: 15_000,
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }],
   },

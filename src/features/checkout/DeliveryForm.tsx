@@ -4,17 +4,10 @@ import { useAppDispatch, useAppSelector } from '../../app/store';
 import { Button } from '../../shared/Button';
 import { Field } from '../../shared/Field';
 import { z } from '../../shared/zod';
-import { buyerEntered } from './checkoutSlice';
-import {
-  addressText,
-  emailText,
-  feedback,
-  filtered,
-  missing,
-  mobile,
-  personName,
-  placeName,
-} from './input';
+import { buyerEntered, type Buyer } from './checkoutSlice';
+import { addressText, emailText, feedback, filtered, missing, mobile, personName } from './input';
+import { PlaceFields, citiesOf, departmentOf } from './PlaceFields';
+import { matches } from './places';
 
 const text = (min: number, max: number, message: string) =>
   z.string().trim().min(min, message).max(max, `Máximo ${max} caracteres.`);
@@ -25,10 +18,17 @@ const rules = {
   email: z.string().trim().max(120).pipe(z.email('Correo no válido.')),
   phone: z.string().regex(/^3\d{9}$/, 'Celular de 10 dígitos que empiece por 3.'),
   addressLine: text(5, 120, 'Escribe la dirección.'),
-  city: text(2, 60, 'Escribe la ciudad.'),
-  region: text(2, 60, 'Escribe el departamento.'),
+  city: z.string(),
+  region: z.string(),
 };
-const schema = z.object(rules);
+/** Ciudad y departamento salen de la lista y viajan con su nombre oficial. */
+const schema = z.object(rules).transform((data, context) => {
+  const region = departmentOf(data.region);
+  const city = matches(citiesOf(data.region), data.city);
+  if (!region) context.addIssue({ code: 'custom', path: ['region'], message: 'departamento' });
+  if (!city) context.addIssue({ code: 'custom', path: ['city'], message: 'ciudad' });
+  return { ...data, region: region!, city: city! };
+});
 
 export const DeliveryForm = () => {
   const dispatch = useAppDispatch();
@@ -37,8 +37,13 @@ export const DeliveryForm = () => {
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { touchedFields, submitCount },
-  } = useForm({ resolver: zodResolver(schema), mode: 'onChange', defaultValues: buyer });
+  } = useForm<Buyer, unknown, Buyer>({
+    resolver: zodResolver(schema),
+    mode: 'onChange',
+    defaultValues: buyer,
+  });
   const values = useWatch({ control });
 
   const field = (
@@ -85,18 +90,7 @@ export const DeliveryForm = () => {
           autoComplete="street-address"
           {...field('addressLine', addressText, missing.atLeast(5))}
         />
-        <div className="grid grid-cols-2 gap-3">
-          <Field
-            label="Ciudad"
-            autoComplete="address-level2"
-            {...field('city', placeName, missing.atLeast(2))}
-          />
-          <Field
-            label="Departamento"
-            autoComplete="address-level1"
-            {...field('region', placeName, missing.atLeast(2))}
-          />
-        </div>
+        <PlaceFields control={control} setValue={setValue} sent={submitCount > 0} />
       </div>
       <div className="px-5 py-3">
         <Button type="submit">Ver resumen</Button>

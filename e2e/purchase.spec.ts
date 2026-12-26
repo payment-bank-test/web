@@ -73,8 +73,12 @@ const delivery = async (page: Page) => {
   await page.getByLabel('Correo').fill('ana@example.com');
   await page.getByLabel('Celular').fill('3001234567');
   await page.getByLabel('Dirección').fill('Calle 45 # 12-30');
-  await page.getByLabel('Ciudad').fill('Bogotá');
-  await page.getByLabel('Departamento').fill('Cundinamarca');
+  const pick = async (field: string, typed: string, option: string) => {
+    await page.getByRole('combobox', { name: field }).fill(typed);
+    await page.getByRole('option', { name: option, exact: true }).click();
+  };
+  await pick('Departamento', 'antio', 'Antioquia');
+  await pick('Ciudad', 'medell', 'Medellín');
   await page.getByRole('button', { name: /ver resumen/i }).click();
 };
 
