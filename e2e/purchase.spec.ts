@@ -157,3 +157,60 @@ test('el panel sube desde abajo en móvil y se va antes de desmontarse', async (
   await expect(dialog).toHaveCSS('animation-name', mobile ? 'sheet-out' : 'pop-out');
   await expect(dialog).toBeHidden();
 });
+
+test('las listas se recorren con el teclado sin cambiar lo elegido', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit no recorre los controles con Tab');
+  await fake(page, 'APPROVED');
+  await page.goto('/');
+  await page.getByRole('button', { name: /pagar con tarjeta/i }).click();
+  await card(page);
+  const department = page.getByRole('combobox', { name: 'Departamento' });
+  const city = page.getByRole('combobox', { name: 'Ciudad o municipio' });
+  await department.fill('antio');
+  await page.keyboard.press('Enter');
+
+  await page.keyboard.press('Tab');
+  await expect(city).toBeFocused();
+  await city.fill('medell');
+  await page.getByRole('option', { name: 'Medellín' }).click();
+  await city.blur();
+  await city.focus();
+  await page.keyboard.press('Enter');
+
+  await expect(city).toHaveValue('Medellín');
+});
+
+test.describe('con el dedo', () => {
+  test.use({ hasTouch: true });
+
+  test('arrastrar la lista la desplaza sin elegir', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'El gesto táctil se simula por el protocolo de Chromium');
+    await fake(page, 'APPROVED');
+    await page.goto('/');
+    await page.getByRole('button', { name: /pagar con tarjeta/i }).click();
+    await card(page);
+    const department = page.getByRole('combobox', { name: 'Departamento' });
+    await department.tap();
+    const list = page.getByRole('listbox', { name: 'Opciones' });
+    await expect(list).toBeInViewport();
+    // El campo sube al abrirse la lista: se mide cuando ya está quieta.
+    await page.waitForTimeout(500);
+    const box = (await list.boundingBox())!;
+
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width / 2;
+    const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x, y }] : [] });
+    await finger('touchStart', box.y + 140);
+    for (let y = box.y + 130; y >= box.y + 30; y -= 10) await finger('touchMove', y);
+    await finger('touchEnd');
+
+    await expect(department).toHaveValue('');
+    await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    await page.getByRole('option', { name: 'Caldas' }).tap();
+    await expect(department).toHaveValue('Caldas');
+  });
+});

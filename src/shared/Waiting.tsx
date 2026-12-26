@@ -20,7 +20,7 @@ export const LateNote = ({ children }: { children: ReactNode }) => {
 };
 
 const STAGES = [
-  'Creando tu pedido',
+  'Preparando tu pedido',
   'Enviando el pago',
   'Esperando al banco',
   'Preparando la entrega',

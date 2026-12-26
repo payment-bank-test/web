@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { STORAGE_KEY } from '../features/checkout/persistence';
 import { fakeApi } from '../test/fakeApi';
@@ -274,6 +274,32 @@ describe('escribir en los formularios', () => {
     ).toBeInTheDocument();
   });
 
+  it('la dirección conserva el guion largo y los paréntesis', async () => {
+    fakeApi();
+    open();
+    await startCheckout();
+    fillCard();
+    await screen.findByRole('dialog', { name: /a dónde va/i });
+
+    type(/dirección/i, 'Calle 45 # 12–30 (Torre 2)');
+
+    expect(value(/dirección/i)).toBe('Calle 45 # 12-30 (Torre 2)');
+  });
+
+  it('el error de la fecha queda unido a sus listas', async () => {
+    fakeApi();
+    open();
+    await startCheckout();
+
+    click(/continuar/i);
+
+    await screen.findByText(/elige mes y año/i);
+    for (const label of [/^mes/i, /^año/i]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(/elige mes y año/i);
+    }
+  });
+
   it('el celular se queda en 10 dígitos, quita el +57 y dice cuántos faltan', async () => {
     fakeApi();
     open();
@@ -309,19 +335,64 @@ describe('departamento y ciudad', () => {
     await toDelivery();
     const department = screen.getByRole('combobox', { name: /departamento/i });
 
-    fireEvent.focus(department);
+    act(() => department.focus());
     type(/departamento/i, 'nari');
     fireEvent.keyDown(department, { key: 'Enter' });
     expect(value(/departamento/i)).toBe('Nariño');
 
-    fireEvent.focus(screen.getByRole('combobox', { name: /ciudad/i }));
+    act(() => screen.getByRole('combobox', { name: /ciudad/i }).focus());
     type(/ciudad/i, 'la un');
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['La Unión']);
-    fireEvent.pointerDown(screen.getByRole('option', { name: 'La Unión' }));
+    fireEvent.click(screen.getByRole('option', { name: 'La Unión' }));
     expect(value(/ciudad/i)).toBe('La Unión');
 
     type(/departamento/i, 'Antioquia');
     expect(value(/ciudad/i)).toBe('');
+  });
+
+  it('Enter sobre una ciudad ya elegida no la cambia', async () => {
+    await toDelivery();
+    type(/departamento/i, 'Antioquia');
+    type(/ciudad/i, 'Medellín');
+    const city = screen.getByRole('combobox', { name: /ciudad/i });
+
+    act(() => city.focus());
+    fireEvent.keyDown(city, { key: 'Enter' });
+
+    expect(value(/ciudad/i)).toBe('Medellín');
+  });
+
+  it('tras Escape la lista se vuelve a abrir, y la flecha arriba va a la última', async () => {
+    await toDelivery();
+    const department = screen.getByRole('combobox', { name: /departamento/i });
+    act(() => department.focus());
+    fireEvent.keyDown(department, { key: 'Escape' });
+    expect(department).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.keyDown(department, { key: 'ArrowDown' });
+    expect(department).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(department, { key: 'ArrowUp' });
+    fireEvent.keyDown(department, { key: 'Enter' });
+    expect(value(/departamento/i)).toBe('Vichada');
+    fireEvent.click(department);
+    expect(department).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('un autocompletado sin foco no deja listas abiertas', async () => {
+    await toDelivery();
+
+    type(/departamento/i, 'Antioquia');
+
+    expect(screen.queryAllByRole('option', { name: 'Antioquia' })).toHaveLength(0);
+  });
+
+  it('con Bogotá en Cundinamarca dice cómo arreglarlo', async () => {
+    await toDelivery();
+    type(/departamento/i, 'Cundinamarca');
+    type(/ciudad/i, 'Bogotá');
+    fireEvent.blur(screen.getByRole('combobox', { name: /ciudad/i }));
+
+    expect(screen.getByText(/elige el departamento Bogotá, D\.C\./i)).toBeInTheDocument();
   });
 
   it('Bogotá tiene una sola ciudad y queda elegida', async () => {
@@ -355,7 +426,7 @@ describe('esperas', () => {
     await toSummary();
     await acceptAndPay();
 
-    await waitFor(() => expect(stage()).toHaveTextContent('Creando tu pedido'));
+    await waitFor(() => expect(stage()).toHaveTextContent('Preparando tu pedido'));
     create();
     await waitFor(() => expect(stage()).toHaveTextContent('Enviando el pago'));
     payment();

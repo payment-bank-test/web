@@ -4,7 +4,7 @@ import { Combobox } from '../../shared/Combobox';
 import type { Feedback } from '../../shared/Field';
 import type { Buyer } from './checkoutSlice';
 import { MUNICIPALITIES } from './municipalities';
-import { matches, search } from './places';
+import { isBogota, matches, search } from './places';
 
 const DEPARTMENTS = Object.keys(MUNICIPALITIES);
 export const citiesOf = (region: string) => {
@@ -93,7 +93,9 @@ export const PlaceFields = ({
           Boolean(matches(cities, cityValue)),
           sent,
           cityState.isTouched,
-          'Elige una ciudad de la lista.',
+          department === 'Cundinamarca' && isBogota(cityValue)
+            ? 'Para Bogotá, elige el departamento Bogotá, D.C.'
+            : 'Elige una ciudad de la lista.',
         )}
       />
     </>

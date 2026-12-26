@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, CompositionEvent } from 'react';
 import type { z } from '../../shared/zod';
 import type { Feedback } from '../../shared/Field';
 import { brandOf, digits } from './card';
@@ -17,19 +17,30 @@ export const mobile = (value: string) => {
 };
 export const emailText = (value: string) => value.replace(/\s/g, '').slice(0, 120);
 export const addressText = (value: string) =>
-  value.replace(/[^\p{L}\p{M}\d #.,°º/-]/gu, '').slice(0, 120);
+  value
+    .replace(/[–—]/g, '-')
+    .replace(/[^\p{L}\p{M}\d #.,°º/()&';:-]/gu, '')
+    .slice(0, 120);
 
 type Registered = { onChange: (event: ChangeEvent<HTMLInputElement>) => Promise<unknown> };
 
 /** Aplica el filtro antes de que el formulario lea el valor. */
-export const filtered = <T extends Registered>(field: T, clean: (value: string) => string): T => ({
-  ...field,
-  onChange: (event: ChangeEvent<HTMLInputElement>) => {
-    const value = clean(event.target.value);
-    if (value !== event.target.value) event.target.value = value;
+export const filtered = <T extends Registered>(field: T, clean: (value: string) => string) => {
+  const apply = (event: ChangeEvent<HTMLInputElement>) => {
+    // A mitad de una tilde o un teclado de composición no se toca el texto.
+    if (!(event.nativeEvent as InputEvent).isComposing) {
+      const value = clean(event.target.value);
+      if (value !== event.target.value) event.target.value = value;
+    }
     return field.onChange(event);
-  },
-});
+  };
+  return {
+    ...field,
+    onChange: apply,
+    onCompositionEnd: (event: CompositionEvent<HTMLInputElement>) =>
+      void apply(event as unknown as ChangeEvent<HTMLInputElement>),
+  };
+};
 
 const left = (count: number) => (count === 1 ? 'Falta 1 dígito.' : `Faltan ${count} dígitos.`);
 

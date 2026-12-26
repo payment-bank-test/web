@@ -8,13 +8,25 @@ const plain = (text: string) =>
     .trim();
 
 /** Como escriben Bogotá los autocompletados del navegador. */
-const BOGOTA = ['bogota', 'bogota dc', 'distrito capital', 'distrito capital de bogota'];
+const BOGOTA = 'bogota d c';
+/** Nombres corrientes de ciudades cuyo nombre oficial es otro. */
+const ALIASES: Record<string, string> = {
+  bogota: BOGOTA,
+  'bogota dc': BOGOTA,
+  'distrito capital': BOGOTA,
+  'distrito capital de bogota': BOGOTA,
+  cali: 'santiago de cali',
+  cartagena: 'cartagena de indias',
+  cucuta: 'san jose de cucuta',
+};
+
+export const isBogota = (text: string) => (ALIASES[plain(text)] ?? plain(text)) === BOGOTA;
 
 /** La opción que corresponde al texto completo, con su escritura oficial. */
 export const matches = (options: string[], text: string) => {
   const wanted = plain(text);
-  const alias = BOGOTA.includes(wanted) ? 'bogota d c' : wanted;
-  return options.find((option) => plain(option) === alias);
+  const exact = (name?: string) => options.find((option) => plain(option) === name);
+  return exact(wanted) ?? exact(ALIASES[wanted]);
 };
 
 /** Primero las que empiezan por lo escrito. */

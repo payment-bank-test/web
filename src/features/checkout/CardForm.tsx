@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useAppDispatch, useAppSelector } from '../../app/store';
 import { Button } from '../../shared/Button';
@@ -76,6 +76,12 @@ export const CardForm = () => {
         ? { error: NO_DATE }
         : {};
 
+  const dateId = useId();
+  const dateError = {
+    'aria-invalid': Boolean(expiry.error),
+    'aria-describedby': expiry.error ? dateId : undefined,
+  };
+
   const send = handleSubmit(async (values) => {
     setFailed(false);
     const number = digits(values.number);
@@ -129,7 +135,12 @@ export const CardForm = () => {
         />
         <div>
           <div className="grid grid-cols-3 gap-3">
-            <Select label="Mes" autoComplete="cc-exp-month" {...register('expMonth')}>
+            <Select
+              label="Mes"
+              {...dateError}
+              autoComplete="cc-exp-month"
+              {...register('expMonth')}
+            >
               <option value="" disabled hidden>
                 MM
               </option>
@@ -139,7 +150,7 @@ export const CardForm = () => {
                 </option>
               ))}
             </Select>
-            <Select label="Año" autoComplete="cc-exp-year" {...register('expYear')}>
+            <Select label="Año" {...dateError} autoComplete="cc-exp-year" {...register('expYear')}>
               <option value="" disabled hidden>
                 AAAA
               </option>
@@ -158,7 +169,7 @@ export const CardForm = () => {
               {...filtered(register('cvc'), cvcDigits)}
             />
           </div>
-          <Message {...expiry} />
+          <Message id={dateId} {...expiry} />
         </div>
         <Field
           label="Nombre en la tarjeta"
