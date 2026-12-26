@@ -249,6 +249,18 @@ describe('escribir en los formularios', () => {
     expect(screen.queryByText(/revisa el número/i)).not.toBeInTheDocument();
   });
 
+  it('el texto de ayuda de la fecha no se puede elegir', async () => {
+    fakeApi();
+    open();
+    await startCheckout();
+
+    for (const label of [/^mes/i, /^año/i]) {
+      const [hint] = (screen.getByLabelText(label) as HTMLSelectElement).options;
+      expect(hint).toBeDisabled();
+      expect(hint).not.toBeVisible();
+    }
+  });
+
   it('una fecha vencida se dice sin pulsar el botón', async () => {
     fakeApi();
     open();
