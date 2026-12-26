@@ -41,8 +41,8 @@ const fillDelivery = () => {
   type(/correo/i, 'ana@example.com');
   type(/celular/i, '300 123 4567');
   type(/dirección/i, 'Calle 45 # 12-30');
-  type(/ciudad/i, 'Bogotá');
-  type(/departamento/i, 'Cundinamarca');
+  type(/departamento/i, 'Antioquia');
+  type(/ciudad/i, 'Medellín');
   click(/ver resumen/i);
 };
 
@@ -281,5 +281,54 @@ describe('escribir en los formularios', () => {
     type(/correo/i, 'ana@');
     fireEvent.blur(screen.getByLabelText(/correo/i));
     expect(screen.getByText(/correo no válido/i)).toBeInTheDocument();
+  });
+});
+
+describe('departamento y ciudad', () => {
+  const toDelivery = async () => {
+    fakeApi();
+    open();
+    await startCheckout();
+    fillCard();
+    await screen.findByRole('dialog', { name: /a dónde va/i });
+  };
+
+  it('se busca escribiendo y la ciudad solo ofrece las del departamento', async () => {
+    await toDelivery();
+    const department = screen.getByRole('combobox', { name: /departamento/i });
+
+    fireEvent.focus(department);
+    type(/departamento/i, 'nari');
+    fireEvent.keyDown(department, { key: 'Enter' });
+    expect(value(/departamento/i)).toBe('Nariño');
+
+    fireEvent.focus(screen.getByRole('combobox', { name: /ciudad/i }));
+    type(/ciudad/i, 'la un');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['La Unión']);
+    fireEvent.pointerDown(screen.getByRole('option', { name: 'La Unión' }));
+    expect(value(/ciudad/i)).toBe('La Unión');
+
+    type(/departamento/i, 'Antioquia');
+    expect(value(/ciudad/i)).toBe('');
+  });
+
+  it('Bogotá tiene una sola ciudad y queda elegida', async () => {
+    await toDelivery();
+
+    type(/departamento/i, 'Distrito Capital de Bogota');
+    fireEvent.blur(screen.getByRole('combobox', { name: /departamento/i }));
+
+    expect(value(/departamento/i)).toBe('Bogotá, D.C.');
+    expect(value(/ciudad/i)).toBe('Bogotá, D.C.');
+  });
+
+  it('una ciudad de otro departamento no pasa', async () => {
+    await toDelivery();
+
+    type(/departamento/i, 'Antioquia');
+    type(/ciudad/i, 'Cali');
+    fireEvent.blur(screen.getByRole('combobox', { name: /ciudad/i }));
+
+    expect(screen.getByText(/elige una ciudad de la lista/i)).toBeInTheDocument();
   });
 });

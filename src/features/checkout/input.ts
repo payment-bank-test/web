@@ -18,7 +18,6 @@ export const mobile = (value: string) => {
 export const emailText = (value: string) => value.replace(/\s/g, '').slice(0, 120);
 export const addressText = (value: string) =>
   value.replace(/[^\p{L}\p{M}\d #.,°º/-]/gu, '').slice(0, 120);
-export const placeName = (value: string) => value.replace(/[^\p{L}\p{M} .,'-]/gu, '').slice(0, 60);
 
 type Registered = { onChange: (event: ChangeEvent<HTMLInputElement>) => Promise<unknown> };
 
