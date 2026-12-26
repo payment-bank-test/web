@@ -10,7 +10,8 @@ import { closed, finished, retried } from './checkoutSlice';
 import { confirmUnsent } from './confirmUnsent';
 import { Screen } from './Screen';
 
-const LATE = 'El banco puede tardar hasta un minuto. No se cobra dos veces.';
+const LATE =
+  'A veces el banco tarda varios minutos. Puedes cerrar y volver: no se cobra dos veces.';
 
 const Pending = ({ label }: { label: string }) => (
   <span className="flex items-center justify-end gap-2 font-normal text-soft">
