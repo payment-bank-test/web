@@ -30,7 +30,8 @@ const startCheckout = async () => {
 
 const fillCard = () => {
   type(/número de tarjeta/i, '4242 4242 4242 4242');
-  type(/vence/i, '12/29');
+  type(/^mes/i, '12');
+  type(/^año/i, '29');
   type(/cvc/i, '987');
   type(/nombre en la tarjeta/i, 'ANA TORRES');
   click(/continuar con la entrega/i);
@@ -87,7 +88,7 @@ describe('producto y formularios', () => {
     click(/continuar con la entrega/i);
 
     expect(await screen.findByText(/revisa el número/i)).toBeInTheDocument();
-    expect(screen.getByText(/fecha no válida/i)).toBeInTheDocument();
+    expect(await screen.findByText(/elige mes y año/i)).toBeInTheDocument();
   });
 
   it('avisa si la pasarela no responde y deja reintentar', async () => {
@@ -223,4 +224,62 @@ describe('resumen, pago y resultado', () => {
     const [first, second] = api.posts('/transactions/tx-1/payment');
     expect(second!.key).toBe(first!.key);
   }, 15_000);
+});
+
+const value = (label: RegExp) => (screen.getByLabelText(label) as HTMLInputElement).value;
+
+describe('escribir en los formularios', () => {
+  it('la tarjeta no admite letras ni signos y avisa mientras se escribe', async () => {
+    fakeApi();
+    open();
+    await startCheckout();
+
+    type(/número de tarjeta/i, '42a4-2');
+    type(/cvc/i, 'a1.2/34');
+    type(/nombre en la tarjeta/i, 'Ana 3 Torres!');
+
+    expect(value(/número de tarjeta/i)).toBe('4242');
+    expect(value(/cvc/i)).toBe('123');
+    expect(value(/nombre en la tarjeta/i)).toBe('Ana Torres');
+    expect(screen.getByText(/faltan 12 dígitos/i)).toBeInTheDocument();
+    type(/número de tarjeta/i, '4242424242424241');
+    expect(screen.getByText(/revisa el número/i)).toBeInTheDocument();
+    type(/número de tarjeta/i, '5555555555554444');
+    expect(screen.getByRole('img', { name: 'Mastercard' })).toBeInTheDocument();
+    expect(screen.queryByText(/revisa el número/i)).not.toBeInTheDocument();
+  });
+
+  it('una fecha vencida se dice sin pulsar el botón', async () => {
+    fakeApi();
+    open();
+    await startCheckout();
+
+    type(/^mes/i, '01');
+    type(/^año/i, String(new Date().getFullYear() % 100));
+
+    expect(
+      new Date().getMonth() > 0 ? screen.getByText(/ya venció/i) : screen.getByLabelText(/^mes/i),
+    ).toBeInTheDocument();
+  });
+
+  it('el celular se queda en 10 dígitos, quita el +57 y dice cuántos faltan', async () => {
+    fakeApi();
+    open();
+    await startCheckout();
+    fillCard();
+    await screen.findByRole('dialog', { name: /a dónde va/i });
+
+    type(/celular/i, '300abc12');
+    expect(value(/celular/i)).toBe('30012');
+    expect(screen.getByText(/faltan 5 dígitos/i)).toBeInTheDocument();
+    type(/celular/i, '30012345678999');
+    expect(value(/celular/i)).toBe('3001234567');
+    type(/celular/i, '+57 300 123 4567');
+    expect(value(/celular/i)).toBe('3001234567');
+    type(/nombre completo/i, 'Ana 99');
+    expect(value(/nombre completo/i)).toBe('Ana ');
+    type(/correo/i, 'ana@');
+    fireEvent.blur(screen.getByLabelText(/correo/i));
+    expect(screen.getByText(/correo no válido/i)).toBeInTheDocument();
+  });
 });

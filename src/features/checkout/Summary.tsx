@@ -6,6 +6,7 @@ import { money } from '../../shared/format';
 import { Bag } from '../catalog/Bag';
 import { originOf } from '../catalog/origin';
 import { Lines } from '../catalog/ProductPage';
+import { BrandLogo } from './BrandLogo';
 import { stepChanged } from './checkoutSlice';
 import { acceptance } from './gateway';
 import { pay } from './pay';
@@ -100,8 +101,9 @@ export const Summary = () => {
           </h2>
           <Lines product={product.name} amounts={amounts} />
           <div className="my-3 rounded-2xl bg-bone px-4 py-2 text-xs">
-            <p className="font-bold">
-              {state.card.brand} •••• {state.card.last4} · {state.card.installments}{' '}
+            <p className="flex items-center gap-1.5 font-bold">
+              <BrandLogo brand={state.card.brand} className="h-3.5" />
+              •••• {state.card.last4} · {state.card.installments}{' '}
               {state.card.installments === 1 ? 'cuota' : 'cuotas'}
             </p>
             {state.buyer && (

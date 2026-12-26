@@ -61,7 +61,8 @@ const fitsWidth = async (page: Page) =>
 
 const card = async (page: Page) => {
   await page.getByLabel(/número de tarjeta/i).fill('4242424242424242');
-  await page.getByLabel(/vence/i).fill('12/34');
+  await page.getByLabel('Mes').selectOption('12');
+  await page.getByLabel('Año').selectOption('34');
   await page.getByLabel('CVC').fill('123');
   await page.getByLabel(/nombre en la tarjeta/i).fill('ANA TORRES');
   await page.getByRole('button', { name: /continuar/i }).click();

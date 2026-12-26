@@ -5,6 +5,7 @@ import { Button } from '../../shared/Button';
 import { money } from '../../shared/format';
 import { Bag } from '../catalog/Bag';
 import { originOf } from '../catalog/origin';
+import { BrandLogo } from './BrandLogo';
 import { closed, finished, retried } from './checkoutSlice';
 import { confirmUnsent } from './confirmUnsent';
 
@@ -148,7 +149,15 @@ const Outcome = ({ purchase }: { purchase: Purchase }) => {
       />
     );
   }
-  if (card) rows.push(['Tarjeta', `${card.brand} •••• ${card.last4}`]);
+  if (card) {
+    rows.push([
+      'Tarjeta',
+      <span key="card" className="flex items-center justify-end gap-1.5">
+        <BrandLogo brand={card.brand} className="h-3.5" />
+        •••• {card.last4}
+      </span>,
+    ]);
+  }
   return (
     <Screen
       icon="×"
