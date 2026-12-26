@@ -26,7 +26,9 @@ export const Lines = ({ product, amounts }: { product: string; amounts: Amounts 
   <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
     <dt className="text-soft">{product}</dt>
     <dd className="text-right font-semibold">{money(amounts.product_in_cents)}</dd>
-    <dt className="text-soft">Tarifa base</dt>
+    <dt className="text-soft">
+      Tarifa base <span className="text-xs">· cargo fijo por compra</span>
+    </dt>
     <dd className="text-right font-semibold">{money(amounts.base_fee_in_cents)}</dd>
     <dt className="text-soft">Envío</dt>
     <dd className="text-right font-semibold">{money(amounts.delivery_fee_in_cents)}</dd>
@@ -63,7 +65,11 @@ export const ProductPage = () => {
     );
   }
 
-  const product = products.find((item) => item.id === productId) ?? products[0];
+  // Sin elección, abre en un café que se pueda comprar.
+  const product =
+    products.find((item) => item.id === productId) ??
+    products.find((item) => item.available_units > 0) ??
+    products[0];
   if (!product) return <p className="p-8 text-center">Todavía no hay café a la venta.</p>;
   const origin = originOf(product);
   const soldOut = product.available_units === 0;

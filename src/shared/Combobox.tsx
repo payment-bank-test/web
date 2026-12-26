@@ -53,7 +53,7 @@ export const Combobox = ({
     <Field
       {...field}
       value={value}
-      style={{ scrollMarginTop: '1.75rem' }}
+      style={{ scrollMarginTop: '1.75rem', paddingRight: '2.75rem' }}
       role="combobox"
       aria-expanded={expanded}
       aria-controls={listId}
@@ -80,30 +80,45 @@ export const Combobox = ({
         onBlur?.(event);
       }}
       adornment={
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label="Opciones"
-          hidden={!expanded}
-          className="mt-1 max-h-44 overflow-y-auto rounded-2xl border border-line bg-card py-1 shadow-lg shadow-ink/15"
-        >
-          {found.map((option, index) => (
-            <li
-              key={option}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={index === active}
-              className="cursor-pointer px-4 py-2.5 text-sm aria-selected:bg-surface"
-              // Antes de que el campo pierda el foco.
-              onPointerDown={(event) => {
-                event.preventDefault();
-                pick(option);
-              }}
-            >
-              {option}
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* Lupa: indica que aquí se busca y se elige. */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            className="pointer-events-none absolute top-3.5 right-4 size-4.5 text-soft"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label="Opciones"
+            hidden={!expanded}
+            className="mt-1 max-h-44 overflow-y-auto rounded-2xl border border-line bg-card py-1 shadow-lg shadow-ink/15"
+          >
+            {found.map((option, index) => (
+              <li
+                key={option}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={index === active}
+                className="cursor-pointer px-4 py-2.5 text-sm aria-selected:bg-surface"
+                // Antes de que el campo pierda el foco.
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  pick(option);
+                }}
+              >
+                {option}
+              </li>
+            ))}
+          </ul>
+        </>
       }
     />
   );

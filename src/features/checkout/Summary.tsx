@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from '../../app/store';
 import { api } from '../../shared/api';
 import { Button } from '../../shared/Button';
 import { money } from '../../shared/format';
+import { Spinner, Stages } from '../../shared/Waiting';
 import { Bag } from '../catalog/Bag';
 import { originOf } from '../catalog/origin';
 import { Lines } from '../catalog/ProductPage';
@@ -10,6 +11,7 @@ import { BrandLogo } from './BrandLogo';
 import { stepChanged } from './checkoutSlice';
 import { acceptance } from './gateway';
 import { pay } from './pay';
+import { Screen } from './Screen';
 
 type Links = { acceptanceLink: string; personalDataLink: string };
 
@@ -62,13 +64,23 @@ export const Summary = () => {
     );
   }
   const origin = originOf(product);
+  if (state.busy) {
+    return (
+      <Screen
+        title="Enviando tu pago"
+        text="No cierres esta pantalla."
+        late="La conexión está lenta. Seguimos intentando."
+        progress={<Stages current={state.purchase ? 1 : 0} />}
+      />
+    );
+  }
   const notice = state.notice === 'price-changed' || state.notice === 'offline' ? state.notice : '';
 
   return (
     <main className="mx-auto flex h-dvh max-w-[30rem] flex-col overflow-hidden bg-surface">
       <header className="flex shrink-0 justify-between gap-3 px-5 pt-4 pb-3">
         <div>
-          {!state.paymentKey && !state.busy && (
+          {!state.paymentKey && (
             <button
               type="button"
               className="mb-2 min-h-8 text-sm text-soft transition hover:-translate-x-0.5 hover:text-ink"
@@ -138,6 +150,11 @@ export const Summary = () => {
               </label>
             </div>
           )}
+          {!links && !unreachable && (
+            <p className="flex min-h-20 items-center gap-2 text-sm text-soft">
+              <Spinner /> Cargando los documentos de la pasarela…
+            </p>
+          )}
           {unreachable && (
             <p role="alert" className="text-sm text-huila">
               No pudimos cargar los documentos de la pasarela.{' '}
@@ -161,10 +178,10 @@ export const Summary = () => {
         </div>
         <div className="px-5 py-3">
           <Button
-            disabled={!links || !accepted.terms || !accepted.data || state.busy}
+            disabled={!links || !accepted.terms || !accepted.data}
             onClick={() => dispatch(pay(amounts.total_in_cents))}
           >
-            {state.busy ? 'Enviando…' : `Pagar ${money(amounts.total_in_cents)}`}
+            Pagar {money(amounts.total_in_cents)}
           </Button>
         </div>
       </section>

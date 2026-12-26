@@ -3,6 +3,8 @@ export const fakeApi = (options: { total?: number } = {}) => {
   const calls: { method: string; path: string; key: string | null; body?: unknown }[] = [];
   const charges = new Set<string>();
   const failures: Record<string, (number | 'network' | string)[]> = {};
+  const held: Record<string, Promise<void>> = {};
+  let soldOutFirst = false;
   let submitted = false;
   let status = 'PENDING';
 
@@ -23,7 +25,7 @@ export const fakeApi = (options: { total?: number } = {}) => {
       description: 'Tueste medio, notas de caramelo y frutos rojos.',
       image_url: `/images/${slug}.avif`,
       price_in_cents: price,
-      available_units: units,
+      available_units: soldOutFirst && id === 'p-1' ? 0 : units,
       checkout: { ...amounts, product_in_cents: price },
     }));
   const transaction = () => ({
@@ -50,6 +52,7 @@ export const fakeApi = (options: { total?: number } = {}) => {
     const path = url.pathname.replace(/^\/v1/, '');
     const body = request.method === 'POST' ? await request.json() : undefined;
     calls.push({ method: request.method, path, key: request.headers.get('idempotency-key'), body });
+    await held[path];
 
     const failure = failures[path]?.shift();
     if (failure === 'network') throw new TypeError('Failed to fetch');
@@ -87,6 +90,16 @@ export const fakeApi = (options: { total?: number } = {}) => {
     fail: (path: string, ...times: (number | 'network' | string)[]) => (failures[path] = times),
     settle: (next: string) => (status = next),
     stock: (next: number) => (units = next),
+    sellOutFirst: () => (soldOutFirst = true),
+    /** Retiene las respuestas de una ruta hasta llamar a lo que devuelve. */
+    hold: (path: string) => {
+      let release = () => {};
+      held[path] = new Promise((resolve) => (release = resolve));
+      return () => {
+        delete held[path];
+        release();
+      };
+    },
     posts: (path: string) => calls.filter((c) => c.method === 'POST' && c.path === path),
   };
 };
