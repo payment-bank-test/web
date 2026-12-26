@@ -344,3 +344,45 @@ describe('departamento y ciudad', () => {
     expect(screen.getByText(/elige una ciudad de la lista/i)).toBeInTheDocument();
   });
 });
+
+const stage = () => screen.getByRole('list', { name: /avance/i }).querySelector('[aria-current]');
+
+describe('esperas', () => {
+  it('cada etapa aparece con su respuesta y el cobro sale una sola vez', async () => {
+    const api = fakeApi();
+    const create = api.hold('/transactions');
+    const payment = api.hold('/transactions/tx-1/payment');
+    await toSummary();
+    await acceptAndPay();
+
+    await waitFor(() => expect(stage()).toHaveTextContent('Creando tu pedido'));
+    create();
+    await waitFor(() => expect(stage()).toHaveTextContent('Enviando el pago'));
+    payment();
+    await waitFor(() => expect(stage()).toHaveTextContent('Esperando al banco'), { timeout: 6000 });
+
+    const delivery = api.hold('/deliveries/d-1');
+    const products = api.hold('/products');
+    api.stock(7);
+    api.settle('APPROVED');
+    expect(
+      await screen.findByRole('heading', { name: /pago aprobado/i }, { timeout: 6000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Preparando la entrega…')).toBeInTheDocument();
+    expect(screen.getByText('Actualizando…')).toBeInTheDocument();
+    expect(screen.queryByText('8 bolsas')).not.toBeInTheDocument();
+    delivery();
+    products();
+
+    expect(await screen.findByText('Bogotá, Cundinamarca')).toBeInTheDocument();
+    expect(await screen.findByText('7 bolsas')).toBeInTheDocument();
+    expect(api.posts('/transactions/tx-1/payment')).toHaveLength(1);
+  }, 30_000);
+
+  it('la portada abre en un café con unidades', async () => {
+    fakeApi().sellOutFirst();
+    open();
+
+    expect(await screen.findByRole('heading', { name: 'Nariño' })).toBeInTheDocument();
+  });
+});

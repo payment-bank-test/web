@@ -183,7 +183,7 @@ export const CardForm = () => {
         )}
       </div>
       <div className="px-5 py-3">
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting} loading={isSubmitting}>
           {isSubmitting ? 'Validando…' : 'Continuar con la entrega'}
         </Button>
       </div>
