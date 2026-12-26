@@ -31,6 +31,9 @@ pnpm dev                    # http://localhost:5173
 
 Cobertura el 26/12/2026 (71 pruebas): sentencias 96.58 %, ramas 87.31 %, funciones 94.63 %, líneas 97.99 %.
 
+Lighthouse (móvil, portada desplegada, 26/12/2026, mediana de 5): rendimiento 92, accesibilidad 100, buenas prácticas
+100 y SEO 100.
+
 ## Estructura
 
 ```text
