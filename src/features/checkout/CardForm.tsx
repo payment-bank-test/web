@@ -3,13 +3,15 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useAppDispatch, useAppSelector } from '../../app/store';
 import { Button } from '../../shared/Button';
-import { Field, Select } from '../../shared/Field';
+import { Field, Message, Select } from '../../shared/Field';
 import { z } from '../../shared/zod';
-import { brandOf, digits, expiryOf, expiryOk, groupDigits, luhnOk } from './card';
+import { brandOf, digits, expiryOk, groupDigits, luhnOk } from './card';
+import { BrandLogo } from './BrandLogo';
 import { cardEntered } from './checkoutSlice';
 import { tokenizeCard } from './gateway';
+import { cvcDigits, feedback, filtered, missing, personName } from './input';
 
-const schema = z.object({
+const rules = {
   number: z
     .string()
     .refine((value) => brandOf(value), 'Aceptamos Visa y Mastercard.')
@@ -17,11 +19,25 @@ const schema = z.object({
       (value) => digits(value).length >= 13 && luhnOk(value),
       'Revisa el número de la tarjeta.',
     ),
-  expiry: z.string().refine((value) => expiryOk(value), 'Fecha no válida o vencida.'),
   cvc: z.string().regex(/^\d{3}$/, 'Son 3 dígitos.'),
   holder: z.string().trim().min(5, 'Escribe el nombre como aparece en la tarjeta.').max(80),
-  installments: z.string(),
-});
+};
+
+const NO_DATE = 'Elige mes y año.';
+const schema = z
+  .object({
+    ...rules,
+    expMonth: z.string().min(1, NO_DATE),
+    expYear: z.string().min(1, NO_DATE),
+    installments: z.string(),
+  })
+  .refine((card) => expiryOk(`${card.expMonth}/${card.expYear}`), {
+    path: ['expMonth'],
+    message: 'Esa tarjeta ya venció.',
+  });
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+const YEARS = Array.from({ length: 16 }, (_, i) => new Date().getFullYear() + i);
 
 /** Número y CVC viven solo en este formulario: se cambian por un token y se descartan. */
 export const CardForm = () => {
@@ -32,24 +48,43 @@ export const CardForm = () => {
     register,
     handleSubmit,
     control,
-    setValue,
-    formState: { errors, isSubmitting },
+    formState: { touchedFields, submitCount, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { number: '', expiry: '', cvc: '', holder: '', installments: '1' },
+    mode: 'onChange',
+    defaultValues: {
+      number: '',
+      expMonth: '',
+      expYear: '',
+      cvc: '',
+      holder: '',
+      installments: '1',
+    },
   });
-  const brand = brandOf(useWatch({ control, name: 'number' }));
+  const values = useWatch({ control });
+  const brand = brandOf(values.number ?? '');
+  const sent = submitCount > 0;
+  const status = (name: keyof typeof rules, pending?: (value: string) => string | undefined) =>
+    feedback(values[name] ?? '', rules[name], { visited: touchedFields[name], sent, pending });
+  const { expMonth, expYear } = values;
+  const expiry =
+    expMonth && expYear
+      ? expiryOk(`${expMonth}/${expYear}`)
+        ? {}
+        : { error: 'Esa tarjeta ya venció.' }
+      : sent
+        ? { error: NO_DATE }
+        : {};
 
   const send = handleSubmit(async (values) => {
     setFailed(false);
     const number = digits(values.number);
-    const { month, year } = expiryOf(values.expiry)!;
     try {
       const token = await tokenizeCard({
         number,
         cvc: values.cvc,
-        exp_month: month,
-        exp_year: year,
+        exp_month: values.expMonth,
+        exp_year: values.expYear,
         card_holder: values.holder,
       });
       const entered = cardEntered({
@@ -82,42 +117,50 @@ export const CardForm = () => {
           label="Número de tarjeta"
           inputMode="numeric"
           autoComplete="cc-number"
-          error={errors.number?.message}
+          status={status('number', missing.card)}
           adornment={
             brand && (
-              <span className="absolute top-1/2 right-4 -translate-y-1/2 text-sm font-bold text-narino italic">
-                {brand === 'VISA' ? 'VISA' : 'Mastercard'}
+              <span className="absolute top-1/2 right-4 flex -translate-y-1/2">
+                <BrandLogo brand={brand} />
               </span>
             )
           }
-          {...register('number', {
-            onChange: (event) => setValue('number', groupDigits(event.target.value)),
-          })}
+          {...filtered(register('number'), groupDigits)}
         />
-        <div className="grid grid-cols-2 gap-3">
-          <Field
-            label="Vence (MM/AA)"
-            autoComplete="cc-exp"
-            placeholder="MM/AA"
-            maxLength={7}
-            error={errors.expiry?.message}
-            {...register('expiry')}
-          />
-          <Field
-            label="CVC"
-            type="password"
-            inputMode="numeric"
-            autoComplete="cc-csc"
-            maxLength={3}
-            error={errors.cvc?.message}
-            {...register('cvc')}
-          />
+        <div>
+          <div className="grid grid-cols-3 gap-3">
+            <Select label="Mes" autoComplete="cc-exp-month" {...register('expMonth')}>
+              <option value="">MM</option>
+              {MONTHS.map((month) => (
+                <option key={month} value={month}>
+                  {month}
+                </option>
+              ))}
+            </Select>
+            <Select label="Año" autoComplete="cc-exp-year" {...register('expYear')}>
+              <option value="">AAAA</option>
+              {YEARS.map((year) => (
+                <option key={year} value={String(year % 100)}>
+                  {year}
+                </option>
+              ))}
+            </Select>
+            <Field
+              label="CVC"
+              type="password"
+              inputMode="numeric"
+              autoComplete="cc-csc"
+              status={status('cvc', missing.cvc)}
+              {...filtered(register('cvc'), cvcDigits)}
+            />
+          </div>
+          <Message {...expiry} />
         </div>
         <Field
           label="Nombre en la tarjeta"
           autoComplete="cc-name"
-          error={errors.holder?.message}
-          {...register('holder')}
+          status={status('holder', missing.atLeast(5))}
+          {...filtered(register('holder'), personName)}
         />
         <Select label="Cuotas" {...register('installments')}>
           {[1, 2, 3, 6, 12].map((n) => (
