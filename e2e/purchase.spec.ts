@@ -210,6 +210,16 @@ test.describe('con el dedo', () => {
 
     await expect(department).toHaveValue('');
     await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    // La lista sigue por inercia: un toque en ese momento solo la frena.
+    let last = -1;
+    await expect
+      .poll(async () => {
+        const top = await list.evaluate((element) => element.scrollTop);
+        const still = top === last;
+        last = top;
+        return still;
+      })
+      .toBe(true);
     await page.getByRole('option', { name: 'Caldas' }).tap();
     await expect(department).toHaveValue('Caldas');
   });
