@@ -25,7 +25,8 @@ export const Combobox = ({
   const [open, setOpen] = useState(false);
   // Al entrar se ofrece todo; solo lo que se escribe filtra.
   const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
+  // -1: nada señalado; Enter no cambia lo elegido.
+  const [active, setActive] = useState(-1);
   const found = open ? filter(options, query) : [];
   const expanded = found.length > 0;
 
@@ -34,16 +35,30 @@ export const Combobox = ({
     setOpen(false);
   };
 
+  /** Abre ofreciendo todo. */
+  const show = () => {
+    setQuery('');
+    setActive(-1);
+    setOpen(true);
+  };
+
   const keys = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') return setOpen(false);
-    if (!expanded) return;
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!expanded) {
+      if (step) {
+        event.preventDefault();
+        show();
+      }
+      return;
+    }
     if (step) {
       event.preventDefault();
-      const next = (active + step + found.length) % found.length;
+      const from = active < 0 && step < 0 ? 0 : active;
+      const next = (from + step + found.length) % found.length;
       setActive(next);
       document.getElementById(`${listId}-${next}`)?.scrollIntoView?.({ block: 'nearest' });
-    } else if (event.key === 'Enter') {
+    } else if (event.key === 'Enter' && active >= 0) {
       event.preventDefault();
       pick(found[active]!);
     }
@@ -58,18 +73,20 @@ export const Combobox = ({
       aria-expanded={expanded}
       aria-controls={listId}
       aria-autocomplete="list"
-      aria-activedescendant={expanded ? `${listId}-${active}` : undefined}
+      aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
       onKeyDown={keys}
+      onClick={() => {
+        if (!open) show();
+      }}
       onChange={(event) => {
         setQuery(event.target.value);
         setActive(0);
-        setOpen(true);
+        // Un autocompletado rellena campos sin foco: su lista no se abre.
+        setOpen(event.target === document.activeElement);
         onChange(event.target.value);
       }}
       onFocus={(event) => {
-        setQuery('');
-        setActive(0);
-        setOpen(true);
+        show();
         // Con la lista ya pintada, el campo sube para que quepa debajo.
         const input = event.target;
         requestAnimationFrame(() => input.scrollIntoView?.({ block: 'start' }));
@@ -99,6 +116,9 @@ export const Combobox = ({
             role="listbox"
             aria-label="Opciones"
             hidden={!expanded}
+            // Fuera del recorrido de Tab, y sin quitar el foco al usar la barra o elegir.
+            tabIndex={-1}
+            onMouseDown={(event) => event.preventDefault()}
             className="mt-1 max-h-44 overflow-y-auto rounded-2xl border border-line bg-card py-1 shadow-lg shadow-ink/15"
           >
             {found.map((option, index) => (
@@ -108,11 +128,8 @@ export const Combobox = ({
                 role="option"
                 aria-selected={index === active}
                 className="cursor-pointer px-4 py-2.5 text-sm aria-selected:bg-surface"
-                // Antes de que el campo pierda el foco.
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                  pick(option);
-                }}
+                // Con clic y no al apoyar el dedo, que puede ser para desplazar.
+                onClick={() => pick(option)}
               >
                 {option}
               </li>

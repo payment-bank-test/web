@@ -67,10 +67,10 @@ export const Summary = () => {
   if (state.busy) {
     return (
       <Screen
-        title="Enviando tu pago"
+        title="Preparando tu pago"
         text="No cierres esta pantalla."
         late="La conexión está lenta. Seguimos intentando."
-        progress={<Stages current={state.purchase ? 1 : 0} />}
+        progress={<Stages current={0} />}
       />
     );
   }

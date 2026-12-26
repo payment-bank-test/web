@@ -23,3 +23,11 @@ describe('departamentos y ciudades', () => {
     expect(search(departments, '')).toHaveLength(33);
   });
 });
+
+it.each([
+  ['Valle del Cauca', 'cali', 'Santiago de Cali'],
+  ['Bolívar', 'Cartagena', 'Cartagena de Indias'],
+  ['Norte de Santander', 'cúcuta', 'San José de Cúcuta'],
+])('en %s reconoce el nombre corriente «%s»', (department, text, official) => {
+  expect(matches(MUNICIPALITIES[department]!, text)).toBe(official);
+});
