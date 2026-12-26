@@ -224,3 +224,16 @@ test.describe('con el dedo', () => {
     await expect(department).toHaveValue('Caldas');
   });
 });
+
+test('el catálogo se pide una sola vez al abrir', async ({ page }) => {
+  await fake(page, 'APPROVED');
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/products')) requests.push(request.method());
+  });
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /pagar con tarjeta/i })).toBeVisible();
+
+  expect(requests).toEqual(['GET']);
+});
