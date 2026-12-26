@@ -130,7 +130,9 @@ export const CardForm = () => {
         <div>
           <div className="grid grid-cols-3 gap-3">
             <Select label="Mes" autoComplete="cc-exp-month" {...register('expMonth')}>
-              <option value="">MM</option>
+              <option value="" disabled hidden>
+                MM
+              </option>
               {MONTHS.map((month) => (
                 <option key={month} value={month}>
                   {month}
@@ -138,7 +140,9 @@ export const CardForm = () => {
               ))}
             </Select>
             <Select label="Año" autoComplete="cc-exp-year" {...register('expYear')}>
-              <option value="">AAAA</option>
+              <option value="" disabled hidden>
+                AAAA
+              </option>
               {YEARS.map((year) => (
                 <option key={year} value={String(year % 100)}>
                   {year}
