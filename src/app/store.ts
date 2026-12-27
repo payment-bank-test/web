@@ -3,11 +3,12 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   busyChanged,
   checkoutReducer,
+  draftChanged,
   initialCheckout,
   restored,
   type CheckoutState,
 } from '../features/checkout/checkoutSlice';
-import { loadState, saveState, STORAGE_KEY } from '../features/checkout/persistence';
+import { loadState, saveDraft, saveState, STORAGE_KEY } from '../features/checkout/persistence';
 import { api } from '../shared/api';
 
 /** Estado al volver: sin token de tarjeta, el resumen la pide de nuevo. */
@@ -25,7 +26,9 @@ const persist: Middleware = (store) => (next) => (action) => {
   const { type } = action as Action;
   // Lo de memoria no se guarda: escribir antes de leer pisaría a la otra pestaña.
   const memoryOnly = restored.match(action) || busyChanged.match(action);
-  if (type.startsWith('checkout/') && !memoryOnly) {
+  if (draftChanged.match(action)) {
+    saveDraft((store.getState() as { checkout: CheckoutState }).checkout.draft);
+  } else if (type.startsWith('checkout/') && !memoryOnly) {
     saveState((store.getState() as { checkout: CheckoutState }).checkout);
   }
   return result;

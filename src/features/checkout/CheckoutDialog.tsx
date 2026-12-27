@@ -20,6 +20,13 @@ export const CheckoutDialog = () => {
         <Dialog.Overlay className="fixed inset-0 bg-ink/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <Dialog.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            // Al pasar al resumen ese botón ya no está.
+            const opener = document.getElementById('pagar');
+            if (!opener) return;
+            event.preventDefault();
+            opener.focus();
+          }}
           onEscapeKeyDown={(event) => {
             if ((event.target as Element).getAttribute('aria-expanded') === 'true') {
               event.preventDefault();

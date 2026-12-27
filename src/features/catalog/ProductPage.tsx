@@ -114,6 +114,9 @@ export const ProductPage = () => {
             <h1 className="font-display text-4xl lg:text-7xl">{origin.name}</h1>
             <p className="text-lg font-bold lg:hidden">{money(product.price_in_cents)}</p>
           </div>
+          <p className="px-5 text-xs text-soft lg:hidden">
+            Total con tarifa y envío: {money(product.checkout.total_in_cents)}
+          </p>
           <ul className="flex flex-wrap gap-1.5 px-5 py-1.5 lg:px-0 lg:py-4">
             {origin.notes.map((note) => (
               <li key={note} className="rounded-full bg-surface px-3 py-1 text-xs">
@@ -125,7 +128,7 @@ export const ProductPage = () => {
             <Lines product={product.name} amounts={product.checkout} />
           </div>
           <div className="px-5 py-2 lg:mt-auto lg:p-0">
-            <Button onClick={buy} disabled={soldOut}>
+            <Button id="pagar" onClick={buy} disabled={soldOut}>
               {soldOut ? 'Agotado' : 'Pagar con tarjeta'}
             </Button>
           </div>

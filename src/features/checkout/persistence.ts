@@ -27,11 +27,26 @@ export const loadState = (): Saved | undefined => {
   return undefined;
 };
 
+/**
+ * El borrador cambia solo su campo en lo ya guardado: reescribirlo todo podría pisar el cobro que
+ * envió otra pestaña.
+ */
+export const saveDraft = (draft: Saved['draft']) => {
+  const saved = loadState();
+  if (!saved || saved.paymentKey || saved.step === 'result') return;
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, draft }));
+  } catch {
+    // Sin almacenamiento el borrador sigue en memoria.
+  }
+};
+
 /** Se escriben los campos uno a uno: nada nuevo se guarda sin decidirlo. */
 export const saveState = (state: CheckoutState) => {
-  const { step, productId, buyer, card, create, purchase, paymentKey } = state;
+  const { step, productId, buyer, draft, card, create, purchase, paymentKey } = state;
   // Con el cobro enviado o ya resuelto no hacen falta en el navegador.
-  const personal = paymentKey || step === 'result' ? {} : { buyer, create };
+  const personal = paymentKey || step === 'result' ? {} : { buyer, draft, create };
   try {
     localStorage.setItem(
       STORAGE_KEY,

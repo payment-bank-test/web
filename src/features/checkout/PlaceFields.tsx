@@ -38,7 +38,8 @@ export const PlaceFields = ({
   const cityValue = useWatch({ control, name: 'city' }) ?? '';
   const department = departmentOf(regionValue);
   const cities = citiesOf(regionValue);
-  const chosen = useRef(department);
+  // Un departamento a medio escribir cuenta como otro: la ciudad que hubiera no vale para el que se elija.
+  const chosen = useRef(department || regionValue || undefined);
 
   useEffect(() => {
     if (!department || department === chosen.current) return;

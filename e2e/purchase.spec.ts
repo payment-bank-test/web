@@ -237,3 +237,28 @@ test('el catálogo se pide una sola vez al abrir', async ({ page }) => {
 
   expect(requests).toEqual(['GET']);
 });
+
+test('lo escrito en la entrega sobrevive a una recarga y el foco vuelve al cerrar', async ({
+  page,
+}) => {
+  await fake(page, 'APPROVED');
+  await page.goto('/');
+  await page.getByRole('button', { name: /pagar con tarjeta/i }).click();
+  await card(page);
+  await page.getByLabel(/nombre completo/i).fill('Ana Torres');
+
+  await page.reload();
+
+  await expect(page.getByLabel(/nombre completo/i)).toHaveValue('Ana Torres');
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.getByRole('button', { name: /pagar con tarjeta/i })).toBeFocused();
+});
+
+test('en el móvil el total se ve antes de pagar', async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 1024, 'en escritorio ya está el desglose');
+  await fake(page, 'APPROVED');
+  await page.goto('/');
+
+  await expect(page.getByText(/total con tarifa y envío/i)).toBeVisible();
+  await fitsWidth(page);
+});
