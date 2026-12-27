@@ -105,7 +105,8 @@ jobs:
       # Primero los archivos con huella y al final la página, para que nunca apunte a algo que aún no está.
       - run: |
           aws s3 cp dist/assets "s3://${{ vars.WEB_BUCKET }}/assets" --recursive --cache-control 'public,max-age=31536000,immutable'
-          aws s3 cp dist "s3://${{ vars.WEB_BUCKET }}" --recursive --exclude 'assets/*' --cache-control 'no-cache'
+          aws s3 cp dist/images "s3://${{ vars.WEB_BUCKET }}/images" --recursive --cache-control 'public,max-age=86400'
+          aws s3 cp dist "s3://${{ vars.WEB_BUCKET }}" --recursive --exclude 'assets/*' --exclude 'images/*' --cache-control 'no-cache'
           aws cloudfront create-invalidation --distribution-id "${{ vars.DISTRIBUTION_ID }}" --paths '/*' --query Invalidation.Status
       - name: Comprobar que se sirve el commit desplegado
         run: |

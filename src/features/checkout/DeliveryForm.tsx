@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useAppDispatch, useAppSelector } from '../../app/store';
 import { Button } from '../../shared/Button';
 import { Field } from '../../shared/Field';
 import { z } from '../../shared/zod';
-import { buyerEntered, type Buyer } from './checkoutSlice';
+import { buyerEntered, draftChanged, type Buyer } from './checkoutSlice';
 import { addressText, emailText, feedback, filtered, missing, mobile, personName } from './input';
 import { PlaceFields, citiesOf, departmentOf } from './PlaceFields';
 import { matches } from './places';
@@ -30,9 +31,17 @@ const schema = z.object(rules).transform((data, context) => {
   return { ...data, region: region!, city: city! };
 });
 
+/** Lo que hay escrito, sin vacíos y en orden fijo, para saber si la persona cambió algo. */
+const written = (values: Partial<Buyer> = {}) =>
+  JSON.stringify(
+    Object.entries(values)
+      .filter(([, value]) => value)
+      .sort(),
+  );
+
 export const DeliveryForm = () => {
   const dispatch = useAppDispatch();
-  const buyer = useAppSelector((state) => state.checkout.buyer);
+  const initial = useAppSelector((state) => state.checkout.draft ?? state.checkout.buyer);
   const {
     register,
     handleSubmit,
@@ -42,9 +51,17 @@ export const DeliveryForm = () => {
   } = useForm<Buyer, unknown, Buyer>({
     resolver: zodResolver(schema),
     mode: 'onChange',
-    defaultValues: buyer,
+    defaultValues: initial,
   });
   const values = useWatch({ control });
+  const saved = useRef(written(initial));
+
+  useEffect(() => {
+    const now = written(values);
+    if (now === saved.current) return;
+    saved.current = now;
+    dispatch(draftChanged(values));
+  }, [values, dispatch]);
 
   const field = (
     name: keyof typeof rules,

@@ -20,6 +20,8 @@ export type Saved = {
   step: Step;
   productId?: string;
   buyer?: Buyer;
+  /** Entrega a medio escribir: nunca cuenta como comprador. */
+  draft?: Partial<Buyer>;
   card?: Card;
   create?: { key: string; body: CreateBody };
   purchase?: Purchase & { amounts: Amounts };
@@ -59,14 +61,20 @@ const slice = createSlice({
       state.card = payload.card;
       state.cardToken = payload.token;
       state.notice = undefined;
-      state.step = locked(state) || state.buyer ? 'summary' : 'delivery';
+      // Con cambios sin confirmar se revisa la entrega: no se cobra con la anterior.
+      state.step = locked(state) || (state.buyer && !state.draft) ? 'summary' : 'delivery';
     },
     buyerEntered: (state, { payload }: PayloadAction<Buyer>) => {
       if (locked(state) || state.busy) return;
       // Los importes mostrados vienen de la compra: con otros datos ya no es esa compra.
       state.purchase = undefined;
       state.buyer = payload;
+      state.draft = undefined;
       state.step = state.cardToken ? 'summary' : 'card';
+    },
+    draftChanged: (state, { payload }: PayloadAction<Partial<Buyer>>) => {
+      if (locked(state) || state.busy || state.step === 'result') return;
+      state.draft = payload;
     },
     createStarted: (state, { payload }: PayloadAction<{ key: string; body: CreateBody }>) => {
       state.create = payload;
@@ -77,6 +85,7 @@ const slice = createSlice({
     },
     paymentStarted: (state, { payload }: PayloadAction<string>) => {
       state.paymentKey = payload;
+      state.draft = undefined;
       state.step = 'result';
       state.notice = undefined;
     },
@@ -140,6 +149,7 @@ export const {
   stepChanged,
   cardEntered,
   buyerEntered,
+  draftChanged,
   createStarted,
   purchaseCreated,
   paymentStarted,
